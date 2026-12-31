@@ -57,7 +57,7 @@ function move(dt){
  for(const h of hands){
   // long arms: stretch the reach out from the head
   const p=h.c.position.clone().sub(cam.position).multiplyScalar(1.3).add(cam.position);
-  const low=p.y<cam.position.y*.3; // reach down to grab
+  const low=p.y<DROP+.12-rig.position.y; // touching the ground you see
   if(low){
    if(h.down){const d=h.c.position.clone().sub(h.last).multiplyScalar(1.3);push.sub(d);n++}
    if((h.last.y-h.c.position.y)/dt>.9)lift=1} // slap the ground to jump
