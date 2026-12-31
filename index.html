@@ -10,7 +10,7 @@
 <script>
 const T=THREE,scene=new T.Scene();scene.background=new T.Color('#9fd0ee');
 const cam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.05,100),rig=new T.Group();
-cam.position.set(0,1.5,0);rig.add(cam);scene.add(rig,new T.HemisphereLight('#fff','#557799',1));
+cam.position.set(0,1.5,0);rig.add(cam);const DROP=.6,base=new T.Group();base.position.y=-DROP;base.add(rig);scene.add(base,new T.HemisphereLight('#fff','#557799',1));
 const R=new T.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);R.xr.enabled=true;document.body.appendChild(R.domElement);
 const mat=c=>new T.MeshLambertMaterial({color:c});
 function ball(r,c,p,x,y,z){const m=new T.Mesh(new T.SphereGeometry(r,16,12),mat(c));m.position.set(x,y,z);p.add(m);return m}
@@ -33,8 +33,8 @@ function move(dt){
  for(const h of hands){
   // long arms: stretch the reach out from the head
   const p=h.c.position.clone().sub(cam.position).multiplyScalar(1.6).add(cam.position);
-  const low=rig.position.y+p.y<.1;
-  if(low){p.y=Math.max(p.y,.09-rig.position.y);
+  const low=rig.position.y+p.y-DROP<.1;
+  if(low){p.y=Math.max(p.y,.09+DROP-rig.position.y);
    if(h.down){const d=h.c.position.clone().sub(h.last).multiplyScalar(1.6);push.sub(d);n++;lift=Math.max(lift,-d.y)}}
   h.down=low;h.last.copy(h.c.position);h.m.position.copy(p);
   const pad=h.src&&h.src.gamepad;
