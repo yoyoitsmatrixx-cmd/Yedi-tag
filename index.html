@@ -43,7 +43,7 @@ const hands=[0,1].map(i=>{const c=R.xr.getController(i);rig.add(c);
 const vel=new T.Vector3(),UP=new T.Vector3(0,1,0),head=new T.Vector3();
 let t=0,turned=false,prev=0,shown='';
 const votes=new Set();function vote(id){votes.add(id);if(votes.size>=(links.length?2:1))start()} // 2 players needed
-let adminOn=true,holding=true,owner=false,spawnZ=30,settle=.5,wait=30,note='Welcome!';
+let cc=false,ccOn=true,adminOn=true,holding=true,owner=false,spawnZ=30,settle=.5,wait=30,note='Welcome!';
 // lobby room around z=30, with a mirror at z=27
 function box(w,h,c,x,y,z){const m=new T.Mesh(new T.BoxGeometry(w,h,.06),mat(c));m.position.set(x,y,z);scene.add(m);return m}
 const lf=new T.Mesh(new T.PlaneGeometry(6,6),mat('#c9dbe8'));lf.rotation.x=-Math.PI/2;lf.position.z=30;scene.add(lf);
@@ -116,10 +116,10 @@ function move(dt){
  }
  // planted hands stay put, so the body moves the opposite way
  if(n){shift.divideScalar(n).clampLength(0,.25);rig.position.add(shift);
-  vel.lerp(shift.divideScalar(dt),.25).clampLength(0,7);pushing=true}
- else{if(pushing){vel.multiplyScalar(1.15).clampLength(0,7.5);pushing=false} // boost off the push
-  vel.y-=8.5*dt;rig.position.addScaledVector(vel,dt)}
- if(rig.position.y<=0){rig.position.y=0;vel.y=Math.max(vel.y,0);if(!n){const f=Math.pow(.15,dt);vel.x*=f;vel.z*=f}}
+  vel.lerp(shift.divideScalar(dt),.35).clampLength(0,7);pushing=true}
+ else{if(pushing){vel.multiplyScalar(1.1).clampLength(0,6.5);pushing=false} // boost off the push
+  vel.y-=9.8*dt;rig.position.addScaledVector(vel,dt)}
+ if(rig.position.y<=0){rig.position.y=0;vel.y=Math.max(vel.y,0);if(!n){const f=Math.pow(.008,dt);vel.x*=f;vel.z*=f}}
  const cz=wait>0?30:0,max=wait>0?2.6:11,head=world(cam.position),dx=head.x,dz=head.z-cz,d=Math.hypot(dx,dz);
  if(wait>0){const wide=Math.abs(dz-3)<.35?.8:max; // doorway
   rig.position.x-=dx-Math.max(-wide,Math.min(wide,dx));rig.position.z-=dz-Math.max(-max,Math.min(8.6,dz))}
@@ -136,7 +136,7 @@ function got(d){if(!d||typeof d.id!='string'||d.id==myId)return;
  if(d.go===true){if(wait>0)vote(d.id);return}
  if(!Array.isArray(d.v)||d.v.length!=12||!d.v.every(Number.isFinite))return;
  if(!others[d.id]){if(Object.keys(others).length>=7)return;others[d.id]=friend()}
- const o=others[d.id],[h,l,rr,f]=[0,3,6,9].map(i=>new T.Vector3().fromArray(d.v,i));o.seen=performance.now();
+ const o=others[d.id],[h,l,rr,f]=[0,3,6,9].map(i=>new T.Vector3().fromArray(d.v,i));o.seen=performance.now();o.uid=String(d.u||d.id);o.score=Math.max(0,Math.floor(+d.sc)||0);
  o.p[0].position.copy(h);o.p[1].position.copy(h).y-=.28;o.p[2].position.copy(l);o.p[3].position.copy(rr);
  [l,rr].forEach((x,i)=>{const sh=o.p[1].position.clone();sh.y+=.06;arm(o.a[i],sh,x)});
  o.e.forEach((m,i)=>m.position.set(h.x+f.x*.19-f.z*(i?.08:-.08),h.y+.03,h.z+f.z*.19+f.x*(i?.08:-.08)));
@@ -146,10 +146,15 @@ function got(d){if(!d||typeof d.id!='string'||d.id==myId)return;
  o.tag.position.copy(h).y+=.45;o.tag.lookAt(world(cam.position));
  if(d.g&&!o.og)o.og=badge(o.g,'OG','#ff9f1c');
  if(o.og){o.og.visible=d.g==1;o.og.position.copy(o.p[1].position);o.og.position.y-=.11;o.og.position.z+=.28}
+ if(d.cc&&!o.cc)o.cc=badge(o.g,'CC','#b58adf');
+ if(o.cc){o.cc.visible=d.cc==1;o.cc.position.copy(o.p[1].position);o.cc.position.y+=.11;o.cc.position.z+=.28}
  if(d.s&&!o.badge){o.badge=badge(o.g);o.stick=stick(o.g)}
  if(o.badge){o.badge.position.copy(o.p[1].position).z+=.28;o.stick.position.copy(rr);o.stick.visible=d.s==1;o.badge.visible=d.a!==0}}
 function wire(c,host){c.on('open',()=>{links.push(c);say('Connected!')});
- c.on('data',d=>{got(d);if(host)links.forEach(k=>k!=c&&k.send(d))});
+ c.on('data',d=>{if(!d)return;
+  if(host){c.uid=d.u||c.uid;if(banned.has(c.uid)){kick(c);return}if(d.kick)return;if(d.ban){checkBan(d);return}}
+  else if(d.kick===true){leave();say('You were banned');return}
+  got(d);if(host)links.forEach(k=>k!=c&&k.send(d))});
  c.on('close',()=>{const i=links.indexOf(c);if(i<0)return;links.splice(i,1);say('A player left.')})}
 function join(word){if(joined||!word||!window.Peer)return;joined=true;const room='yeditag-'+word;say('Joining...');
  let p=peer=new Peer(room);p.on('open',id=>{myId=id;say('Room open. Waiting for friends.')});p.on('connection',c=>wire(c,true));
@@ -159,13 +164,13 @@ function share(now){for(const id in others)if(now-others[id].seen>3000)drop(id);
  if(!myId||now-sent<50)return;sent=now;
  const f=new T.Vector3(0,0,-1).applyQuaternion(cam.quaternion).applyAxisAngle(UP,rig.rotation.y).setY(0).normalize();
  const v=[world(cam.position),world(hands[0].m.position),world(hands[1].m.position),f].flatMap(q=>q.toArray());
- links.forEach(k=>k.send({id:myId,v,c:look[2],s:owner?(holding?1:2):0,n:myName,a:adminOn?1:0,g:save.og&&save.ogOn?1:0}))}
+ links.forEach(k=>k.send({id:myId,v,c:look[2],s:owner?(holding?1:2):0,n:myName,u:uid,sc:best,a:adminOn?1:0,cc:cc&&ccOn?1:0,g:save.og&&save.ogOn?1:0}))}
 R.setAnimationLoop(now=>{
  const dt=Math.min(.03,Math.max(.001,(now-prev)/1000));prev=now;
  if(R.xr.isPresenting){
   if(wait>0){
    if(settle>0){settle-=dt;DROP=cam.position.y-.55;base.position.y=-DROP;place(spawnZ);if(settle<=0)spawnZ=30} // 2 ft tall
-   move(dt);hands.forEach(draw);mirror();regalia();shop();mall();ogShop();closet();pc();if(wait<=0)return R.render(scene,cam);if(world(cam.position).z<33)wait-=dt;label(note+' '+votes.size+'/2  Start '+Math.ceil(Math.max(wait,0)));
+   move(dt);hands.forEach(draw);mirror();regalia();shop();mall();ogShop();board();ccShow();closet();pc();if(wait<=0)return R.render(scene,cam);if(world(cam.position).z<33)wait-=dt;label(note+' '+votes.size+'/2  Start '+Math.ceil(Math.max(wait,0)));
    if(wait<=0)start()}
   else{move(dt);t+=dt;label('Run!');
    head.copy(cam.position).applyAxisAngle(UP,rig.rotation.y).add(rig.position);
@@ -176,7 +181,7 @@ R.setAnimationLoop(now=>{
     if(d<1&&d>0){const v=a.clone().sub(b).multiplyScalar((1-d)/d/2);a.add(v);b.sub(v)}}
   }
  }
- if(R.xr.isPresenting)hands.forEach(draw);if(R.xr.isPresenting)share(now);me.visible=wait>0;R.render(scene,cam);
+ if(R.xr.isPresenting)hands.forEach(draw);if(R.xr.isPresenting)share(now);if(R.xr.isPresenting)scores();me.visible=wait>0;R.render(scene,cam);
 });
 document.getElementById('go').onclick=async e=>{
  join(document.getElementById('code').value.toLowerCase().replace(/[^a-z0-9]/g,''));
@@ -239,7 +244,7 @@ hands.forEach(h=>{h.stick=stick(h.m);h.stick.rotation.x=-Math.PI/2;h.stick.posit
 const myStick=stick(me),myBadge=badge(me);myStick.visible=myBadge.visible=false;
 function regalia(){myBadge.visible=owner&&adminOn;myStick.visible=owner&&holding;if(!owner)return;
  myBadge.position.copy(mb.position).z+=.28;const j=hands.findIndex(h=>h.src&&h.src.handedness=='right');myStick.position.copy(j==0?ml.position:mr.position)}
-async function unlock(){try{let k=location.hash.slice(1)||localStorage.getItem('yetiOwner');if(!k)return;
+async function unlock(){try{let k=location.hash.startsWith('#yeti-')?location.hash.slice(1):localStorage.getItem('yetiOwner');if(!k)return;
  const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k));
  if([...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')!=='c86997e350a8171c8eb493bef72ceabf44b0bbcd425dcfc6fe4958708d7e7b7f')return;
  owner=true;localStorage.setItem('yetiOwner',k);if(!save.rich){save.rich=true;save.coins=1000000;keep();tags()}}catch(e){}}
@@ -309,4 +314,51 @@ function ogShop(){hands.forEach((h,j)=>{const on=world(h.m.position).distanceTo(
   if(on&&!ogHeld[j]){if(save.og)save.ogOn=!save.ogOn;else if(save.coins>=1000){save.coins-=1000;save.og=save.ogOn=true}keep();ogText();tags()}
   ogHeld[j]=on});
  myOG.visible=!!(save.og&&save.ogOn);myOG.position.copy(mb.position);myOG.position.y-=.11;myOG.position.z+=.28}
+// CC badge: only unlocked by its own secret link, never sold
+const myCC=badge(me,'CC','#b58adf');
+function ccShow(){myCC.visible=cc&&ccOn;myCC.position.copy(mb.position);myCC.position.y+=.11;myCC.position.z+=.28}
+key('CC',-.42,.75,()=>{if(cc)ccOn=!ccOn});
+async function unlockCC(){try{const h=location.hash.slice(1),k=h.startsWith('cc-')?h:localStorage.getItem('yetiCC');if(!k)return;
+ const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k));
+ if([...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')!=='570c1042aa976606f2f17a207a2d22d1d51a1afb7781704530d1c65e252618a6')return;
+ cc=true;localStorage.setItem('yetiCC',k)}catch(e){}}
+unlockCC();addEventListener('hashchange',unlockCC);
+// leaderboard with MUTE and REPORT
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let uid=read('yetiId','');if(!uid){uid=Math.random().toString(36).slice(2);write('yetiId',uid)}
+let best=read('yetiBestVR',0);
+const muted=new Set(read('yetiMuted',[])),banned=new Set(read('yetiBanned',[]));
+function kick(c){if(!c.open)return;c.send({kick:true});setTimeout(()=>c.close(),300)}
+function report(id){const o=others[id];if(!o)return;muted.add(o.uid);write('yetiMuted',[...muted]);
+ if(banKey){askBan(o.uid);say(o.name+' was banned')}else say(o.name+' reported and hidden for you')}
+// banning: only the owner's secret link can sign a ban, and the room checks the signature
+const PUB={kty:'EC',crv:'P-256',x:'QMyZRtMy6j46v4GDMpU-Ol51TyaijyYQoAPAEPRbrt4',y:'GGjnCDX-V15nBaWEE9hNLJuD6euzsydXLg7X_mTlB_U'},EC={name:'ECDSA',namedCurve:'P-256'},ALG={name:'ECDSA',hash:'SHA-256'};
+let banKey=null;
+const isHost=()=>!!peer&&String(peer.id).startsWith('yeditag-');
+const note2=id=>new TextEncoder().encode('ban:'+id+':'+(isHost()?peer.id:links[0]&&links[0].peer));
+async function askBan(target){try{const d={ban:target,sig:Array.from(new Uint8Array(await crypto.subtle.sign(ALG,banKey,note2(target))))};
+ isHost()?checkBan(d):links.forEach(c=>c.send(d))}catch(e){}}
+async function checkBan(d){try{const k=await crypto.subtle.importKey('jwk',PUB,EC,false,['verify']);
+ if(!await crypto.subtle.verify(ALG,k,new Uint8Array(d.sig),note2(d.ban)))return;
+ banned.add(d.ban);write('yetiBanned',[...banned]);links.filter(c=>c.uid==d.ban).forEach(kick)}catch(e){}}
+async function unlockBan(){try{const h=location.hash.startsWith('#ban-')?location.hash.slice(5):read('yetiBan','');if(!h)return;
+ banKey=await crypto.subtle.importKey('jwk',{...PUB,d:h},EC,false,['sign']);
+ // make sure it matches before saving it
+ const m=new TextEncoder().encode('test'),sig=await crypto.subtle.sign(ALG,banKey,m),pk=await crypto.subtle.importKey('jwk',PUB,EC,false,['verify']);
+ if(await crypto.subtle.verify(ALG,pk,sig,m))write('yetiBan',h);else banKey=null}catch(e){banKey=null}}
+const head1=text(1.1,.13);head1.position.set(2.1,1.02,27.1);head1.write('LEADERBOARD');
+function small(label){const m=text(.22,.11);m.write(label);return m}
+const rows=[0,1,2,3,4,5].map(i=>{const y=.87-i*.13,n=text(.65,.11),m=small('MUTE'),p=small('REPORT');
+ n.position.set(1.72,y,27.1);m.position.set(2.2,y,27.1);p.position.set(2.48,y,27.1);return{n,m,p,id:null,last:''}});
+const tapped=[null,null];
+function board(){const all=[{name:myName,score:best,id:null},...Object.keys(others).map(id=>({id,name:others[id].name,score:others[id].score||0}))].sort((a,b)=>b.score-a.score);
+ rows.forEach((w,i)=>{const q=all[i];w.id=q?q.id:null;const str=q?(i+1)+'. '+q.name+'  '+q.score+'s':'';if(str!=w.last){w.last=str;w.n.write(str)}
+  w.n.visible=!!q;w.m.visible=w.p.visible=!!(q&&q.id)});
+ hands.forEach((h,j)=>{const at=world(h.m.position);let hit=null,key='';
+  for(const w of rows)for(const b of['m','p'])if(w.id&&at.distanceTo(w[b].position)<.085){hit=w.id;key=b+w.id}
+  if(hit&&tapped[j]!=key){if(key[0]=='p')report(hit);else{const u=others[hit].uid;muted.has(u)?muted.delete(u):muted.add(u);write('yetiMuted',[...muted])}}
+  tapped[j]=key})}
+function scores(){if(wait<=0&&t>best+1){best=Math.floor(t);write('yetiBestVR',best)}
+ for(const id in others)others[id].g.visible=!muted.has(others[id].uid)}
+unlockBan();addEventListener('hashchange',unlockBan);
 </script></body></html>
