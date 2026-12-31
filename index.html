@@ -244,7 +244,7 @@ hands.forEach(h=>{h.stick=stick(h.m);h.stick.rotation.x=-Math.PI/2;h.stick.posit
 const myStick=stick(me),myBadge=badge(me);myStick.visible=myBadge.visible=false;
 function regalia(){myBadge.visible=owner&&adminOn;myStick.visible=owner&&holding;if(!owner)return;
  myBadge.position.copy(mb.position).z+=.28;const j=hands.findIndex(h=>h.src&&h.src.handedness=='right');myStick.position.copy(j==0?ml.position:mr.position)}
-async function unlock(){try{let k=location.hash.startsWith('#yeti-')?location.hash.slice(1):localStorage.getItem('yetiOwner');if(!k)return;
+async function unlock(){try{let k=secret('yeti-')||localStorage.getItem('yetiOwner');if(!k)return;
  const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k));
  if([...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')!=='c86997e350a8171c8eb493bef72ceabf44b0bbcd425dcfc6fe4958708d7e7b7f')return;
  owner=true;localStorage.setItem('yetiOwner',k);if(!save.rich){save.rich=true;save.coins=1000000;keep();tags()}}catch(e){}}
@@ -321,7 +321,9 @@ function goldCC(p){const c=document.createElement('canvas');c.width=256;c.height
 const myGold=goldCC(me);
 function ccShow(){myCC.visible=myGold.visible=cc&&ccOn;myGold.position.copy(mh.position).y+=.6;myCC.position.copy(mb.position);myCC.position.y+=.11;myCC.position.z+=.28}
 key('CC',-.42,.75,()=>{if(cc)ccOn=!ccOn});
-async function unlockCC(){try{const h=location.hash.slice(1),k=h.startsWith('cc-')?h:localStorage.getItem('yetiCC');if(!k)return;
+// a link can carry several secrets joined with &
+function secret(start){return location.hash.slice(1).split('&').find(p=>p.startsWith(start))||''}
+async function unlockCC(){try{const k=secret('cc-')||localStorage.getItem('yetiCC');if(!k)return;
  const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k));
  if([...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')!=='570c1042aa976606f2f17a207a2d22d1d51a1afb7781704530d1c65e252618a6')return;
  cc=true;localStorage.setItem('yetiCC',k)}catch(e){}}
@@ -344,7 +346,7 @@ async function askBan(target){try{const d={ban:target,sig:Array.from(new Uint8Ar
 async function checkBan(d){try{const k=await crypto.subtle.importKey('jwk',PUB,EC,false,['verify']);
  if(!await crypto.subtle.verify(ALG,k,new Uint8Array(d.sig),note2(d.ban)))return;
  banned.add(d.ban);write('yetiBanned',[...banned]);links.filter(c=>c.uid==d.ban).forEach(kick)}catch(e){}}
-async function unlockBan(){try{const h=location.hash.startsWith('#ban-')?location.hash.slice(5):read('yetiBan','');if(!h)return;
+async function unlockBan(){try{const h=secret('ban-').slice(4)||read('yetiBan','');if(!h)return;
  banKey=await crypto.subtle.importKey('jwk',{...PUB,d:h},EC,false,['sign']);
  // make sure it matches before saving it
  const m=new TextEncoder().encode('test'),sig=await crypto.subtle.sign(ALG,banKey,m),pk=await crypto.subtle.importKey('jwk',PUB,EC,false,['verify']);
