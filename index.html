@@ -59,7 +59,8 @@ function move(dt){
   const p=h.c.position.clone().sub(cam.position).multiplyScalar(1.3).add(cam.position);
   const low=p.y<cam.position.y*.3; // reach down to grab
   if(low){
-   if(h.down){const d=h.c.position.clone().sub(h.last).multiplyScalar(1.3);push.sub(d);n++;lift=Math.max(lift,-d.y)}}
+   if(h.down){const d=h.c.position.clone().sub(h.last).multiplyScalar(1.3);push.sub(d);n++}
+   if((h.last.y-h.c.position.y)/dt>.9)lift=1} // slap the ground to jump
   h.down=low;h.last.copy(h.c.position);p.y=Math.max(p.y,.09+DROP-rig.position.y);h.m.position.copy(p);
   const pad=h.src&&h.src.gamepad;
   if(pad&&h.src.handedness=='right'){const x=pad.axes[2]||0;
@@ -68,8 +69,9 @@ function move(dt){
    if(Math.abs(x)<.3)turned=false}
  }
  if(n&&push.length()/n>.003){push.divideScalar(n).applyAxisAngle(UP,rig.rotation.y);rig.position.x+=push.x;rig.position.z+=push.z;
-  vel.set(push.x/dt,0,push.z/dt).clampLength(0,6);if(lift>.02&&rig.position.y<=0)vel.y=Math.min(lift/dt,4)}
+  vel.set(push.x/dt,0,push.z/dt).clampLength(0,6)}
  else{rig.position.x+=vel.x*dt;rig.position.z+=vel.z*dt}
+ if(lift&&rig.position.y<=0)vel.y=3.5;
  vel.y-=9.8*dt;rig.position.y+=vel.y*dt;
  if(rig.position.y<=0){rig.position.y=0;vel.y=Math.max(vel.y,0);const f=Math.pow(.3,dt);vel.x*=f;vel.z*=f}
  const cz=wait>0?30:0,max=wait>0?2.6:11,head=world(cam.position),dx=head.x,dz=head.z-cz,d=Math.hypot(dx,dz);
