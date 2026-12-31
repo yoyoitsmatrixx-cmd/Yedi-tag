@@ -40,8 +40,9 @@ const sign=new T.Mesh(new T.PlaneGeometry(4,1),new T.MeshBasicMaterial({map:tex}
 const hands=[0,1].map(i=>{const c=R.xr.getController(i);rig.add(c);
  const h={c,m:ball(.09,'#f6f1e4',rig,0,1,0),last:new T.Vector3(),down:false};
  c.addEventListener('connected',e=>h.src=e.data);return h});
+const past=[]; // body movement over the last 0.1 seconds, used to launch you
 const vel=new T.Vector3(),UP=new T.Vector3(0,1,0),head=new T.Vector3();
-let t=0,turned=false,prev=0,shown='';
+let t=0,turned=false,prev=0,shown='',pushing=false;
 const votes=new Set();function vote(id){votes.add(id);if(votes.size>=(links.length?2:1))start()} // 2 players needed
 let gold=true,adminOn=true,holding=true,owner=false,spawnZ=30,settle=.5,wait=30,note='Welcome!';
 // lobby room around z=30, with a mirror at z=27
@@ -94,32 +95,45 @@ function mirror(){const h=world(cam.position);mh.position.copy(flip(h.clone()));
  const q=cam.quaternion.clone().premultiply(rig.quaternion);
  eyes.forEach((e,i)=>e.position.copy(flip(new T.Vector3(i?.08:-.08,.03,-.19).applyQuaternion(q).add(h))))}
 // stand the player in the middle of a room
-function place(z){rig.rotation.y=0;rig.position.set(-cam.position.x,0,z-cam.position.z);vel.set(0,0,0);hands.forEach(h=>h.grip=null)}
+function place(z){rig.rotation.y=0;rig.position.set(-cam.position.x,0,z-cam.position.z);vel.set(0,0,0);hands.forEach(h=>{h.grip=null;h.was=null});past.length=0;pushing=false}
 function reset(msg){votes.clear();note=msg||'Welcome!';wait=30;settle=.5;place(spawnZ);sign.position.set(0,2.5,27.1)}
 function start(){votes.clear();wait=0;t=0;place(0);sign.position.set(0,3,-8);bots.forEach((b,i)=>b.position.set((i-1)*4,0,-9))}
 bots.forEach((b,i)=>b.position.set((i-1)*4,0,-9));
 reset();
 function label(s){if(s==shown)return;shown=s;ctx.fillStyle='#14344f';ctx.fillRect(0,0,512,128);ctx.fillStyle='#fff';ctx.font='bold 44px system-ui';ctx.textAlign='center';ctx.fillText(s,256,80);tex.needsUpdate=true}
-let pushing=false;
+// movement feel: change these numbers to tune it
+const HAND=.09,LIFT=.015,UNSTICK=.6,BOOST=1.1,MAXSPEED=6.5,SLIDE=.05;
 function move(dt){
  const shift=new T.Vector3();let n=0;
  for(const h of hands){
   const pad=h.src&&h.src.gamepad;
   if(pad&&h.src.handedness=='right'){const x=pad.axes[2]||0;
    if(Math.abs(x)>.7&&!turned){const a=-Math.sign(x)*Math.PI/4,o=cam.position.clone().applyAxisAngle(UP,rig.rotation.y);
-    rig.position.add(o);rig.rotation.y+=a;rig.position.sub(o.applyAxisAngle(UP,a));turned=true;hands.forEach(k=>k.grip=null)}
+    rig.position.add(o);rig.rotation.y+=a;rig.position.sub(o.applyAxisAngle(UP,a));turned=true;hands.forEach(k=>{k.grip=null;k.was=null});
+     vel.applyAxisAngle(UP,a);past.forEach(q=>q.d.applyAxisAngle(UP,a))}
    if(Math.abs(x)<.3)turned=false}
   const w=world(reach(h));
-  if(h.grip&&(w.y>h.grip.y+.035||w.distanceTo(h.grip)>.6))h.grip=null; // lifted or pulled free
-  if(!h.grip&&w.y<.09)h.grip=new T.Vector3(w.x,.09,w.z);
+  if(h.grip&&(w.y>HAND+LIFT||w.distanceTo(h.grip)>UNSTICK))h.grip=null; // lifted or pulled free
+  if(!h.grip&&w.y<HAND){ // plant where the hand first hit the snow, not where it ended up
+   const p=h.was,k=p&&p.y>HAND?(p.y-HAND)/(p.y-w.y):1;
+   h.grip=p?p.clone().lerp(w,k):w.clone();h.grip.y=HAND}
+  h.was=w;
   if(h.grip){shift.add(h.grip.clone().sub(w));n++}
  }
+ const before=rig.position.clone();
  // planted hands stay put, so the body moves the opposite way
- if(n){shift.divideScalar(n).clampLength(0,.25);rig.position.add(shift);
-  vel.lerp(shift.divideScalar(dt),.35).clampLength(0,7);pushing=true}
- else{if(pushing){vel.multiplyScalar(1.1).clampLength(0,6.5);pushing=false} // boost off the push
+ if(n){shift.divideScalar(n).clampLength(0,.25);rig.position.add(shift);vel.set(0,0,0);pushing=true}
+ else{if(pushing){pushing=false; // let go: keep the speed of the whole push
+   const sum=new T.Vector3();let time=0;for(const q of past){sum.add(q.d);time+=q.dt}
+   if(time)vel.copy(sum.divideScalar(time));
+   if(vel.length()>.4)vel.multiplyScalar(BOOST).clampLength(0,MAXSPEED)}
   vel.y-=9.8*dt;rig.position.addScaledVector(vel,dt)}
- if(rig.position.y<=0){rig.position.y=0;vel.y=Math.max(vel.y,0);if(!n){const f=Math.pow(.008,dt);vel.x*=f;vel.z*=f}}
+ if(rig.position.y<=0){rig.position.y=0;vel.y=Math.max(vel.y,0);if(!n){const f=Math.pow(SLIDE,dt);vel.x*=f;vel.z*=f}}
+ if(n){past.push({d:rig.position.clone().sub(before),dt});
+  let time=past.reduce((a,q)=>a+q.dt,0);while(past.length>1&&time>.1)time-=past.shift().dt}
+ else past.length=0;
+ // the hands moved with the body, so remember where they are now
+ const moved=rig.position.clone().sub(before);hands.forEach(h=>h.was&&h.was.add(moved));
  const cz=wait>0?30:0,max=wait>0?2.6:11,head=world(cam.position),dx=head.x,dz=head.z-cz,d=Math.hypot(dx,dz);
  if(wait>0){const wide=Math.abs(dz-3)<.35?.8:max; // doorway
   rig.position.x-=dx-Math.max(-wide,Math.min(wide,dx));rig.position.z-=dz-Math.max(-max,Math.min(8.6,dz))}
