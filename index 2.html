@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yeti Tag VR</title>
+<style>body{margin:0;background:#14344f;color:#fff;font:18px system-ui;text-align:center}
+#ui{position:fixed;inset:auto 0 30px}button{font:800 22px system-ui;padding:16px 32px;border:0;border-radius:12px;background:#f2b84b}</style>
+</head><body>
+<div id="ui"><p>Push the snow with your hands to move. Right stick turns.</p><button id="go">Enter VR</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=THREE,scene=new T.Scene();scene.background=new T.Color('#9fd0ee');
+const cam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.05,100),rig=new T.Group();
+cam.position.set(0,1.5,0);rig.add(cam);const DROP=.6,base=new T.Group();base.position.y=-DROP;base.add(rig);scene.add(base,new T.HemisphereLight('#fff','#557799',1));
+const R=new T.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);R.xr.enabled=true;document.body.appendChild(R.domElement);
+const mat=c=>new T.MeshLambertMaterial({color:c});
+function ball(r,c,p,x,y,z){const m=new T.Mesh(new T.SphereGeometry(r,16,12),mat(c));m.position.set(x,y,z);p.add(m);return m}
+const floor=new T.Mesh(new T.CircleGeometry(12,48),mat('#eef6fb'));floor.rotation.x=-Math.PI/2;scene.add(floor);
+for(let i=0;i<28;i++){const a=i/28*Math.PI*2;ball(1,'#7fa3bd',scene,Math.cos(a)*12.6,.3,Math.sin(a)*12.6)}
+const bots=[0,1,2].map(i=>{const g=new T.Group();ball(.4,'#5fd0f5',g,0,.55,0);ball(.28,'#5fd0f5',g,0,1.1,0);
+ for(const s of[-1,1]){ball(.05,'#14344f',g,s*.1,1.15,.26);ball(.16,'#5fd0f5',g,s*.5,.3,.1)}scene.add(g);return g});
+const cv=document.createElement('canvas');cv.width=512;cv.height=128;const ctx=cv.getContext('2d'),tex=new T.CanvasTexture(cv);
+const sign=new T.Mesh(new T.PlaneGeometry(4,1),new T.MeshBasicMaterial({map:tex}));sign.position.set(0,3,-8);scene.add(sign);
+const hands=[0,1].map(i=>{const c=R.xr.getController(i);rig.add(c);
+ const h={c,m:ball(.09,'#f6f1e4',rig,0,1,0),last:new T.Vector3(),down:false};
+ c.addEventListener('connected',e=>h.src=e.data);return h});
+const vel=new T.Vector3(),UP=new T.Vector3(0,1,0),head=new T.Vector3();
+let t=0,over=0,turned=false,prev=0,best=0,shown='';
+function reset(){rig.position.set(0,0,0);vel.set(0,0,0);t=0;over=0;bots.forEach((b,i)=>b.position.set((i-1)*4,0,-9))}
+reset();
+function label(s){if(s==shown)return;shown=s;ctx.fillStyle='#14344f';ctx.fillRect(0,0,512,128);ctx.fillStyle='#fff';ctx.font='bold 44px system-ui';ctx.textAlign='center';ctx.fillText(s,256,80);tex.needsUpdate=true}
+function move(dt){
+ const push=new T.Vector3();let n=0,lift=0;
+ for(const h of hands){
+  // long arms: stretch the reach out from the head
+  const p=h.c.position.clone().sub(cam.position).multiplyScalar(1.6).add(cam.position);
+  const low=rig.position.y+p.y-DROP<.1;
+  if(low){p.y=Math.max(p.y,.09+DROP-rig.position.y);
+   if(h.down){const d=h.c.position.clone().sub(h.last).multiplyScalar(1.6);push.sub(d);n++;lift=Math.max(lift,-d.y)}}
+  h.down=low;h.last.copy(h.c.position);h.m.position.copy(p);
+  const pad=h.src&&h.src.gamepad;
+  if(pad&&h.src.handedness=='right'){const x=pad.axes[2]||0;
+   if(Math.abs(x)>.7&&!turned){const a=-Math.sign(x)*Math.PI/4,o=cam.position.clone().applyAxisAngle(UP,rig.rotation.y);
+    rig.position.add(o);rig.rotation.y+=a;rig.position.sub(o.applyAxisAngle(UP,a));turned=true}
+   if(Math.abs(x)<.3)turned=false}
+ }
+ if(n){push.divideScalar(n).applyAxisAngle(UP,rig.rotation.y);rig.position.x+=push.x;rig.position.z+=push.z;
+  vel.set(push.x/dt,0,push.z/dt).clampLength(0,6);if(lift>.02&&rig.position.y<=0)vel.y=Math.min(lift/dt,4)}
+ else{rig.position.x+=vel.x*dt;rig.position.z+=vel.z*dt}
+ vel.y-=9.8*dt;rig.position.y+=vel.y*dt;
+ if(rig.position.y<=0){rig.position.y=0;vel.y=Math.max(vel.y,0);const f=Math.pow(.15,dt);vel.x*=f;vel.z*=f}
+ const r=Math.hypot(rig.position.x,rig.position.z);if(r>11){rig.position.x*=11/r;rig.position.z*=11/r}
+}
+R.setAnimationLoop(now=>{
+ const dt=Math.min(.03,Math.max(.001,(now-prev)/1000));prev=now;
+ if(R.xr.isPresenting){
+  if(over>0){over-=dt;label('Tagged! Best '+best.toFixed(0)+'s');if(over<=0)reset()}
+  else{move(dt);t+=dt;label('Survive: '+t.toFixed(0)+'s');
+   head.copy(cam.position).applyAxisAngle(UP,rig.rotation.y).add(rig.position);
+   for(const b of bots){const dx=head.x-b.position.x,dz=head.z-b.position.z,d=Math.hypot(dx,dz)||1;
+    if(t>3){const s=Math.min(1+t*.03,2.5)*dt;b.position.x+=dx/d*s;b.position.z+=dz/d*s;b.rotation.y=Math.atan2(dx,dz)}
+    if(d<.6&&head.y<2){over=3;best=Math.max(best,t)}}
+   for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){const a=bots[i].position,b=bots[j].position,d=a.distanceTo(b);
+    if(d<1&&d>0){const v=a.clone().sub(b).multiplyScalar((1-d)/d/2);a.add(v);b.sub(v)}}
+  }
+ }
+ R.render(scene,cam);
+});
+document.getElementById('go').onclick=async e=>{
+ try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});
+  s.addEventListener('end',()=>ui.hidden=false);await R.xr.setSession(s);ui.hidden=true;reset()}
+ catch(err){e.target.textContent='Open this in a VR headset browser'}
+};
+</script></body></html>
