@@ -10,7 +10,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script>
 const T=THREE,scene=new T.Scene();scene.background=new T.Color('#9fd0ee');
-const cam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.05,100),rig=new T.Group();
+const cam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.01,100),rig=new T.Group();
 cam.position.set(0,1.5,0);rig.add(cam);let DROP=0;const base=new T.Group();base.add(rig);scene.add(base,new T.HemisphereLight('#fff','#557799',1));
 const R=new T.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);R.xr.enabled=true;document.body.appendChild(R.domElement);
 const mat=c=>new T.MeshLambertMaterial({color:c});
@@ -22,7 +22,7 @@ const bots=[0,1,2].map(i=>{const g=new T.Group();ball(.4,'#5fd0f5',g,0,.55,0);ba
 const cv=document.createElement('canvas');cv.width=512;cv.height=128;const ctx=cv.getContext('2d'),tex=new T.CanvasTexture(cv);
 const sign=new T.Mesh(new T.PlaneGeometry(4,1),new T.MeshBasicMaterial({map:tex}));sign.position.set(0,3,-8);scene.add(sign);
 const hands=[0,1].map(i=>{const c=R.xr.getController(i);rig.add(c);
- const h={c,m:ball(.09,'#f6f1e4',rig,0,1,0),last:new T.Vector3(),down:false};
+ const h={c,m:ball(.018,'#f6f1e4',rig,0,1,0),last:new T.Vector3(),down:false};
  c.addEventListener('connected',e=>h.src=e.data);return h});
 const vel=new T.Vector3(),UP=new T.Vector3(0,1,0),head=new T.Vector3();
 let t=0,turned=false,prev=0,shown='';
@@ -70,10 +70,10 @@ function shop(){hands.forEach((h,j)=>{const p=world(h.m.position),i=buttons.find
  if(hands.some(h=>world(h.m.position).distanceTo(go.position)<.38)&&!votes.has(myId||'me')){links.forEach(k=>k.send({id:myId,go:true}));vote(myId||'me')}}
 const world=p=>p.clone().applyAxisAngle(UP,rig.rotation.y).add(rig.position).add(base.position);
 // long arms, and where each hand is drawn
-const reach=h=>h.c.position.clone().sub(cam.position).multiplyScalar(.35).add(cam.position);
+const reach=h=>h.c.position.clone().sub(cam.position).multiplyScalar(.4).add(cam.position);
 function draw(h){const p=reach(h);if(h.grip)p.copy(h.grip).sub(base.position).sub(rig.position).applyAxisAngle(UP,-rig.rotation.y);h.m.position.copy(p)}
 const flip=p=>{p.z=54-p.z;return p};
-function mirror(){const h=world(cam.position);mh.position.copy(flip(h.clone()));mb.position.copy(mh.position).y-=.14;mb.scale.setScalar(.45);mh.scale.setScalar(.6);gear.scale.setScalar(.6);
+function mirror(){const h=world(cam.position);mh.position.copy(flip(h.clone()));mb.position.copy(mh.position).y-=.14;mb.scale.setScalar(.45);ml.scale.setScalar(.4);mr.scale.setScalar(.4);arms.forEach(a=>a.scale.x=a.scale.z=.35);mh.scale.setScalar(.6);gear.scale.setScalar(.6);
  [ml,mr].forEach((m,i)=>m.position.copy(flip(world(hands[i].m.position))));
  [ml,mr].forEach((m,i)=>{const sh=mh.position.clone();sh.x+=(m.position.x<mh.position.x?-.2:.2);sh.y-=.22;arm(arms[i],sh,m.position)});
  gear.position.copy(mh.position);gear.lookAt(flip(world(cam.position).add(new T.Vector3(0,0,-1).applyQuaternion(cam.quaternion.clone().premultiply(rig.quaternion)))));
@@ -140,7 +140,7 @@ R.setAnimationLoop(now=>{
  const dt=Math.min(.03,Math.max(.001,(now-prev)/1000));prev=now;
  if(R.xr.isPresenting){
   if(wait>0){
-   if(wait>29.5){DROP=cam.position.y-.16;base.position.y=-DROP;place(30)} // tiny
+   if(wait>29.5){DROP=cam.position.y-.11;base.position.y=-DROP;place(30)} // super short
    move(dt);hands.forEach(draw);mirror();shop();if(wait<=0)return R.render(scene,cam);wait-=dt;label(note+' '+votes.size+'/2  Start '+Math.ceil(Math.max(wait,0)));
    if(wait<=0)start()}
   else{move(dt);t+=dt;label('Run!');
