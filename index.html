@@ -68,7 +68,7 @@ part(new T.CylinderGeometry(.13,.13,.22,16),'#222222',0,.28,0,hats[1]);part(new 
 part(new T.SphereGeometry(.17,16,8,0,7,0,1.6),'#d8344a',0,.08,0,hats[2]);part(new T.SphereGeometry(.05,8,8),'#ffffff',0,.27,0,hats[2]);
 part(new T.CylinderGeometry(.15,.12,.12,6,1,true),'#f4c430',0,.23,0,hats[3]).material.side=T.DoubleSide;
 ['#ff6a13','#111111'].forEach((c,i)=>{for(const x of[-.08,.08])part(new T.TorusGeometry(.06,.014,8,16),c,x,.03,.21,specs[i+1]);part(new T.BoxGeometry(.05,.015,.015),c,0,.03,.21,specs[i+1])});
-const furs=['#f6f1e4','#8a8f98','#f2a0c0','#7ccf7c','#b58adf'];
+const furs=['#5fd0f5','#8a8f98','#f2a0c0','#7ccf7c','#b58adf'];
 let look=[0,0,0];try{look=JSON.parse(localStorage.getItem('yetiLook'))||look}catch(e){}
 function dress(){hats.forEach((g,i)=>g.visible=i==look[0]);specs.forEach((g,i)=>g.visible=i==look[1]);
  [mh,mb,ml,mr,...arms,...hands.map(h=>h.m)].forEach(m=>m.material.color.set(furs[look[2]]));
@@ -89,7 +89,7 @@ const world=p=>p.clone().applyAxisAngle(UP,rig.rotation.y).add(rig.position).add
 const reach=h=>h.c.position.clone().sub(cam.position).multiplyScalar(1.3).add(cam.position);
 function draw(h){const p=reach(h);if(h.grip)p.copy(h.grip).sub(base.position).sub(rig.position).applyAxisAngle(UP,-rig.rotation.y);h.m.position.copy(p)}
 const flip=p=>{p.z=54-p.z;return p};
-function mirror(){const h=world(cam.position);mh.position.copy(flip(h.clone()));mb.position.copy(mh.position).y-=.14;mb.scale.setScalar(.45);mh.scale.setScalar(.6);gear.scale.setScalar(.6);
+function mirror(){const h=world(cam.position);mh.position.copy(flip(h.clone()));mb.position.copy(mh.position).y-=.28;mb.scale.setScalar(1);
  [ml,mr].forEach((m,i)=>m.position.copy(flip(world(hands[i].m.position))));
  [ml,mr].forEach((m,i)=>{const sh=mh.position.clone();sh.x+=(m.position.x<mh.position.x?-.2:.2);sh.y-=.22;arm(arms[i],sh,m.position)});
  gear.position.copy(mh.position);gear.lookAt(flip(world(cam.position).add(new T.Vector3(0,0,-1).applyQuaternion(cam.quaternion.clone().premultiply(rig.quaternion)))));
