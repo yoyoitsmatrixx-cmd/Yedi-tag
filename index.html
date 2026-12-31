@@ -68,7 +68,7 @@ part(new T.CylinderGeometry(.13,.13,.22,16),'#222222',0,.28,0,hats[1]);part(new 
 part(new T.SphereGeometry(.17,16,8,0,7,0,1.6),'#d8344a',0,.08,0,hats[2]);part(new T.SphereGeometry(.05,8,8),'#ffffff',0,.27,0,hats[2]);
 part(new T.CylinderGeometry(.15,.12,.12,6,1,true),'#f4c430',0,.23,0,hats[3]).material.side=T.DoubleSide;
 ['#ff6a13','#111111'].forEach((c,i)=>{for(const x of[-.08,.08])part(new T.TorusGeometry(.06,.014,8,16),c,x,.03,.21,specs[i+1]);part(new T.BoxGeometry(.05,.015,.015),c,0,.03,.21,specs[i+1])});
-const furs=['#5fd0f5','#8a8f98','#f2a0c0','#7ccf7c','#b58adf'];
+const furs=['#5fd0f5','#8a8f98','#f2a0c0','#7ccf7c','#b58adf','#e5484d','#ff9f1c','#ffd60a','#2b2b2b','#2f6bff'];
 let look=[0,0,0];try{look=JSON.parse(localStorage.getItem('yetiLook'))||look}catch(e){}
 function dress(){hats.forEach((g,i)=>g.visible=i==look[0]);specs.forEach((g,i)=>g.visible=i==look[1]);
  [mh,mb,ml,mr,...arms,...hands.map(h=>h.m)].forEach(m=>m.material.color.set(furs[look[2]]));
@@ -127,7 +127,7 @@ function move(dt){
 }
 // multiplayer: the first player in a room hosts it and passes everyone's moves along
 const others={},links=[];let joined=false,sent=0,myId='';
-const say=m=>document.getElementById('net').textContent=m;
+let status='Not in a room',peer=null;const say=m=>{status=m;document.getElementById('net').textContent=m};
 function friend(){const g=new T.Group(),p=[.2,.18,.1,.1].map(n=>ball(n,'#f6f1e4',g,0,0,0));
  const a=[0,1].map(()=>{const m=new T.Mesh(new T.CylinderGeometry(.07,.07,1,8),p[0].material);g.add(m);return m});
  p.forEach(m=>m.material=p[0].material);const e=[0,1].map(()=>ball(.035,'#14344f',g,0,0,0));scene.add(g);return{g,p,a,e}}
@@ -141,26 +141,31 @@ function got(d){if(!d||typeof d.id!='string'||d.id==myId)return;
  [l,rr].forEach((x,i)=>{const sh=o.p[1].position.clone();sh.y+=.06;arm(o.a[i],sh,x)});
  o.e.forEach((m,i)=>m.position.set(h.x+f.x*.19-f.z*(i?.08:-.08),h.y+.03,h.z+f.z*.19+f.x*(i?.08:-.08)));
  o.p[0].material.color.set(furs[d.c]||furs[0]);
+ const nm=String(d.n||'').replace(/[^A-Z0-9]/g,'').slice(0,12);
+ if(nm!==o.name){if(!o.tag){o.tag=text(.6,.12);o.g.add(o.tag)}o.name=nm;o.tag.write(nm)}
+ o.tag.position.copy(h).y+=.45;o.tag.lookAt(world(cam.position));
+ if(d.g&&!o.og)o.og=badge(o.g,'OG','#ff9f1c');
+ if(o.og){o.og.visible=d.g==1;o.og.position.copy(o.p[1].position);o.og.position.y-=.11;o.og.position.z+=.28}
  if(d.s&&!o.badge){o.badge=badge(o.g);o.stick=stick(o.g)}
  if(o.badge){o.badge.position.copy(o.p[1].position).z+=.28;o.stick.position.copy(rr);o.stick.visible=d.s==1}}
 function wire(c,host){c.on('open',()=>{links.push(c);say('Connected!')});
  c.on('data',d=>{got(d);if(host)links.forEach(k=>k!=c&&k.send(d))});
- c.on('close',()=>{links.splice(links.indexOf(c),1);say('A player left.')})}
+ c.on('close',()=>{const i=links.indexOf(c);if(i<0)return;links.splice(i,1);say('A player left.')})}
 function join(word){if(joined||!word||!window.Peer)return;joined=true;const room='yeditag-'+word;say('Joining...');
- let p=new Peer(room);p.on('open',id=>{myId=id;say('Room open. Waiting for friends.')});p.on('connection',c=>wire(c,true));
+ let p=peer=new Peer(room);p.on('open',id=>{myId=id;say('Room open. Waiting for friends.')});p.on('connection',c=>wire(c,true));
  p.on('error',e=>{if(e.type!='unavailable-id'){say('Could not connect. Reload to retry.');return}
-  p=new Peer();p.on('open',id=>{myId=id;wire(p.connect(room),false)});p.on('error',()=>say('Could not connect. Reload to retry.'))})}
+  p=peer=new Peer();p.on('open',id=>{myId=id;wire(p.connect(room),false)});p.on('error',()=>say('Could not connect. Reload to retry.'))})}
 function share(now){for(const id in others)if(now-others[id].seen>3000)drop(id);
  if(!myId||now-sent<50)return;sent=now;
  const f=new T.Vector3(0,0,-1).applyQuaternion(cam.quaternion).applyAxisAngle(UP,rig.rotation.y).setY(0).normalize();
  const v=[world(cam.position),world(hands[0].m.position),world(hands[1].m.position),f].flatMap(q=>q.toArray());
- links.forEach(k=>k.send({id:myId,v,c:look[2],s:owner?(holding?1:2):0}))}
+ links.forEach(k=>k.send({id:myId,v,c:look[2],s:owner?(holding?1:2):0,n:myName,g:save.og&&save.ogOn?1:0}))}
 R.setAnimationLoop(now=>{
  const dt=Math.min(.03,Math.max(.001,(now-prev)/1000));prev=now;
  if(R.xr.isPresenting){
   if(wait>0){
    if(settle>0){settle-=dt;DROP=cam.position.y-.55;base.position.y=-DROP;place(spawnZ);if(settle<=0)spawnZ=30} // 2 ft tall
-   move(dt);hands.forEach(draw);mirror();regalia();shop();mall();closet();if(wait<=0)return R.render(scene,cam);if(world(cam.position).z<33)wait-=dt;label(note+' '+votes.size+'/2  Start '+Math.ceil(Math.max(wait,0)));
+   move(dt);hands.forEach(draw);mirror();regalia();shop();mall();ogShop();closet();pc();if(wait<=0)return R.render(scene,cam);if(world(cam.position).z<33)wait-=dt;label(note+' '+votes.size+'/2  Start '+Math.ceil(Math.max(wait,0)));
    if(wait<=0)start()}
   else{move(dt);t+=dt;label('Run!');
    head.copy(cam.position).applyAxisAngle(UP,rig.rotation.y).add(rig.position);
@@ -228,7 +233,7 @@ function stick(p){const g=new T.Group(),wood=mat('#2b1a10');
  twig(0,.13,-.06,.22,.015,.011);twig(-.06,.22,-.065,.33,.011,.006); // upper fork
  twig(.005,-.02,.08,.04,.014,.01);twig(.08,.04,.13,.05,.01,.005); // side twig
  p.add(g);return g}
-function badge(p){const c=document.createElement('canvas');c.width=256;c.height=96;const g=c.getContext('2d');g.fillStyle='#f4c430';g.fillRect(0,0,256,96);g.fillStyle='#14344f';g.font='bold 60px system-ui';g.textAlign='center';g.fillText('ADMIN',128,70);
+function badge(p,label='ADMIN',bg='#f4c430'){const c=document.createElement('canvas');c.width=256;c.height=96;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,256,96);g.fillStyle='#14344f';g.font='bold 60px system-ui';g.textAlign='center';g.fillText(label,128,70);
  const m=new T.Mesh(new T.PlaneGeometry(.24,.09),new T.MeshBasicMaterial({map:new T.CanvasTexture(c)}));p.add(m);return m}
 hands.forEach(h=>{h.stick=stick(h.m);h.stick.rotation.x=-Math.PI/2;h.stick.position.z=-.3;h.stick.visible=false});
 const myStick=stick(me),myBadge=badge(me);myStick.visible=myBadge.visible=false;
@@ -237,7 +242,7 @@ function regalia(){myBadge.visible=owner;myStick.visible=owner&&holding;if(!owne
 async function unlock(){try{let k=location.hash.slice(1)||localStorage.getItem('yetiOwner');if(!k)return;
  const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k));
  if([...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')!=='c86997e350a8171c8eb493bef72ceabf44b0bbcd425dcfc6fe4958708d7e7b7f')return;
- owner=true;localStorage.setItem('yetiOwner',k)}catch(e){}}
+ owner=true;localStorage.setItem('yetiOwner',k);if(!save.rich){save.rich=true;save.coins=1000000;keep();tags()}}catch(e){}}
 unlock();addEventListener('hashchange',unlock);
 // wardrobe: categories, arrows and three EQUIP spots
 const ward=new T.Group();ward.position.set(-2.6,0,30);ward.rotation.y=Math.PI/2;scene.add(ward);
@@ -263,4 +268,43 @@ const pressed=[null,null];let last3='';
 function closet(){const now=cat+' '+owner+' '+save.own.length;if(now!=last3){last3=now;fill()}
  hands.forEach((h,j)=>{const p=world(h.m.position),q=keys.find(k=>p.distanceTo(k.m.getWorldPosition(new T.Vector3()))<.13)||null;
   if(q&&pressed[j]!=q)q.act();pressed[j]=q})}
+// computer: room code, name and color
+let myName='';try{myName=localStorage.getItem('yetiName')||''}catch(e){}
+function keep(){try{localStorage.setItem('yetiName',myName);localStorage.setItem('yetiLook',JSON.stringify(look));localStorage.setItem('yetiShop',JSON.stringify(save))}catch(e){}}
+if(!myName){myName='YETI'+Math.floor(1000+Math.random()*9000);keep()}
+function leave(){if(peer)peer.destroy();peer=null;joined=false;myId='';links.length=0;Object.keys(others).forEach(drop)}
+const desk=new T.Group();desk.position.set(2.6,0,31.4);desk.rotation.y=-Math.PI/2;scene.add(desk);
+const screen=text(1.2,.45);screen.position.set(0,.85,-.05);desk.add(screen);
+const myTag=text(.6,.12);me.add(myTag);
+let mode='NAME',typed='',drawn='';
+function refresh(){const now=[mode,typed,myName,status].join('|');if(now==drawn)return;drawn=now;
+ screen.write(mode=='COLOR'?'COLOR: press 0-9':mode+': '+(typed||(mode=='NAME'?myName:status))+(typed?' (ENTER)':''));myTag.write(myName)}
+const buttonsPC=[];
+function button(label,x,y,w){const c=document.createElement('canvas');c.width=Math.round(w*1000);c.height=110;const g=c.getContext('2d');g.fillStyle='#e8e8e4';g.fillRect(0,0,c.width,110);g.fillStyle='#14344f';g.font='bold '+(label.length>1?40:70)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(label,c.width/2,55);
+ const m=new T.Mesh(new T.PlaneGeometry(w,.11),new T.MeshBasicMaterial({map:new T.CanvasTexture(c)}));m.position.set(x,y,0);desk.add(m);buttonsPC.push({m,label})}
+['1234567890','QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].forEach((row,i)=>[...row].forEach((k,j)=>button(k,(j-(row.length-1)/2)*.13,.55-i*.13,.11)));
+['ROOM','NAME','COLOR','DEL','ENTER'].forEach((k,j)=>button(k,(j-2)*.26,.03,.23));
+function press(k){
+ if(k=='ROOM'||k=='NAME'||k=='COLOR'){mode=k;typed=''}
+ else if(k=='DEL')typed=typed.slice(0,-1);
+ else if(k=='ENTER'){if(!typed)return;
+  if(mode=='NAME'){myName=typed;keep()}else if(mode=='ROOM'){leave();join(typed.toLowerCase())}typed=''}
+ else if(mode=='COLOR'){const n=+k;if(!(n>=0))return;if(!save.own.includes('2:'+n))save.own.push('2:'+n);look[2]=n;dress();keep()}
+ else if(typed.length<12)typed+=k}
+const last=[null,null];
+function pc(){hands.forEach((h,j)=>{const p=world(h.m.position),q=buttonsPC.find(b=>p.distanceTo(b.m.getWorldPosition(new T.Vector3()))<.075)||null;
+  if(q&&last[j]!=q)press(q.label);last[j]=q});
+ myTag.position.copy(mh.position).y+=.45;refresh()}
+// OG badge: its own stand in the mall
+box(.3,.3,'#a9713f',0,.15,36.5).scale.z=5;
+const ogShow=badge(scene,'OG','#ff9f1c');ogShow.position.set(0,.45,36.5);ogShow.rotation.y=Math.PI;
+const ogSign=text(.8,.16);ogSign.position.set(0,.8,36.5);ogSign.rotation.y=Math.PI;
+const myOG=badge(me,'OG','#ff9f1c');
+function ogText(){ogSign.write('OG badge: '+(!save.og?1000:save.ogOn?'WEARING':'WEAR'))}
+ogText();
+const ogHeld=[false,false];
+function ogShop(){hands.forEach((h,j)=>{const on=world(h.m.position).distanceTo(ogShow.position)<.25;
+  if(on&&!ogHeld[j]){if(save.og)save.ogOn=!save.ogOn;else if(save.coins>=1000){save.coins-=1000;save.og=save.ogOn=true}keep();ogText();tags()}
+  ogHeld[j]=on});
+ myOG.visible=!!(save.og&&save.ogOn);myOG.position.copy(mb.position);myOG.position.y-=.11;myOG.position.z+=.28}
 </script></body></html>
