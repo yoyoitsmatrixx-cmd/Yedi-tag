@@ -147,7 +147,7 @@ function got(d){if(!d||typeof d.id!='string'||d.id==myId)return;
  if(d.g&&!o.og)o.og=badge(o.g,'OG','#ff9f1c');
  if(o.og){o.og.visible=d.g==1;o.og.position.copy(o.p[1].position);o.og.position.y-=.11;o.og.position.z+=.28}
  if(d.cc&&!o.cc)o.cc=badge(o.g,'CC','#b58adf');
- if(o.cc){o.cc.visible=d.cc==1;o.cc.position.copy(o.p[1].position);o.cc.position.y+=.11;o.cc.position.z+=.28}
+ if(o.cc){if(!o.gold)o.gold=goldCC(o.g);o.gold.visible=d.cc==1;o.gold.position.copy(h).y+=.6;o.gold.lookAt(world(cam.position));o.cc.visible=d.cc==1;o.cc.position.copy(o.p[1].position);o.cc.position.y+=.11;o.cc.position.z+=.28}
  if(d.s&&!o.badge){o.badge=badge(o.g);o.stick=stick(o.g)}
  if(o.badge){o.badge.position.copy(o.p[1].position).z+=.28;o.stick.position.copy(rr);o.stick.visible=d.s==1;o.badge.visible=d.a!==0}}
 function wire(c,host){c.on('open',()=>{links.push(c);say('Connected!')});
@@ -316,7 +316,10 @@ function ogShop(){hands.forEach((h,j)=>{const on=world(h.m.position).distanceTo(
  myOG.visible=!!(save.og&&save.ogOn);myOG.position.copy(mb.position);myOG.position.y-=.11;myOG.position.z+=.28}
 // CC badge: only unlocked by its own secret link, never sold
 const myCC=badge(me,'CC','#b58adf');
-function ccShow(){myCC.visible=cc&&ccOn;myCC.position.copy(mb.position);myCC.position.y+=.11;myCC.position.z+=.28}
+function goldCC(p){const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');g.font='bold 110px system-ui';g.textAlign='center';g.textBaseline='middle';g.lineWidth=10;g.strokeStyle='#5a3d00';g.strokeText('CC',128,64);g.fillStyle='#ffd21f';g.fillText('CC',128,64);
+ const m=new T.Mesh(new T.PlaneGeometry(.36,.18),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,side:T.DoubleSide}));p.add(m);return m}
+const myGold=goldCC(me);
+function ccShow(){myCC.visible=myGold.visible=cc&&ccOn;myGold.position.copy(mh.position).y+=.6;myCC.position.copy(mb.position);myCC.position.y+=.11;myCC.position.z+=.28}
 key('CC',-.42,.75,()=>{if(cc)ccOn=!ccOn});
 async function unlockCC(){try{const h=location.hash.slice(1),k=h.startsWith('cc-')?h:localStorage.getItem('yetiCC');if(!k)return;
  const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k));
