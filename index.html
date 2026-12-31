@@ -162,6 +162,8 @@ function got(d){if(!d||typeof d.id!='string'||d.id==myId)return;
  if(o.og){o.og.visible=d.g==1;o.og.position.copy(o.p[1].position);o.og.position.y-=.11;o.og.position.z+=.28}
  if(Array.isArray(d.o)&&o.checked!==d.id){o.checked=d.id;checkOwner(d.id,d.o).then(ok=>{if(ok&&!o.own){o.own=badge(o.g,'OWNER','#e5484d');o.own.position.copy(o.p[1].position);o.own.position.y+=.09;o.own.position.z+=.28}})}
  if(o.own){o.own.position.copy(o.p[1].position);o.own.position.y+=.09;o.own.position.z+=.28}
+ if(d.gr==1&&!o.green)o.green=greenStick(o.g);
+ if(o.green){o.green.position.copy(rr);o.green.visible=d.gr==1}
  if(d.s&&!o.badge){o.badge=badge(o.g);o.stick=stick(o.g)}
  if(o.badge){o.badge.position.copy(o.p[1].position).z+=.28;o.stick.position.copy(rr);o.stick.visible=d.s==1;paint(o.stick,d.gs==1);o.badge.visible=d.a!==0}}
 function wire(c,host){c.on('open',()=>{links.push(c);say('Connected!')});
@@ -178,13 +180,13 @@ function share(now){for(const id in others)if(now-others[id].seen>3000)drop(id);
  if(!myId||now-sent<50)return;sent=now;
  const f=new T.Vector3(0,0,-1).applyQuaternion(cam.quaternion).applyAxisAngle(UP,rig.rotation.y).setY(0).normalize();
  const v=[world(cam.position),world(hands[0].m.position),world(hands[1].m.position),f].flatMap(q=>q.toArray());
- links.forEach(k=>k.send({id:myId,v,c:look[2],s:owner?(holding?1:2):0,n:myName,u:uid,sc:best,gs:gold?1:0,a:adminOn?1:0,g:save.og&&save.ogOn?1:0,o:ownSig&&ownSig.id==myId?ownSig.sig:0}))}
+ links.forEach(k=>k.send({id:myId,v,c:look[2],s:owner?(holding?1:2):0,n:myName,u:uid,sc:best,gs:gold?1:0,a:adminOn?1:0,g:save.og&&save.ogOn?1:0,o:ownSig&&ownSig.id==myId?ownSig.sig:0,gr:green.on?1:0}))}
 R.setAnimationLoop(now=>{
  const dt=Math.min(.03,Math.max(.001,(now-prev)/1000));prev=now;
  if(R.xr.isPresenting){
   if(wait>0){
    if(settle>0){settle-=dt;DROP=cam.position.y-.55;base.position.y=-DROP;place(spawnZ);if(settle<=0)spawnZ=30} // 2 ft tall
-   move(dt);hands.forEach(draw);mirror();regalia();ownerBadges();shop();mall();ogShop();board();closet();pc();if(wait<=0)return R.render(scene,cam);if(world(cam.position).z<33)wait-=dt;label(note+' '+votes.size+'/2  Start '+Math.ceil(Math.max(wait,0)));
+   move(dt);hands.forEach(draw);mirror();regalia();ownerBadges();greenUpdate();shop();mall();ogShop();board();closet();pc();if(wait<=0)return R.render(scene,cam);if(world(cam.position).z<33)wait-=dt;label(note+' '+votes.size+'/2  Start '+Math.ceil(Math.max(wait,0)));
    if(wait<=0)start()}
   else{move(dt);t+=dt;label('Run!');
    head.copy(cam.position).applyAxisAngle(UP,rig.rotation.y).add(rig.position);
@@ -273,21 +275,21 @@ function key(label,x,y,act){const c=document.createElement('canvas');c.width=c.h
  const m=new T.Mesh(new T.PlaneGeometry(.2,.2),new T.MeshBasicMaterial({map:new T.CanvasTexture(c)}));m.position.set(x,y,0);ward.add(m);keys.push({m,act})}
 let cat=0,page=0,slots=[];
 const rack=new T.Group();ward.add(rack);
-const list=()=>cat==3?(owner?[1,2]:[]):save.own.concat('2:0').filter(k=>k[0]==cat&&(cat==2||k[2]!='0')).map(k=>+k.slice(2)).sort();
+const list=()=>cat==3?(owner?[1,2]:[]).concat(green.have?[3]:[]):save.own.concat('2:0').filter(k=>k[0]==cat&&(cat==2||k[2]!='0')).map(k=>+k.slice(2)).sort();
 function fill(){const all=list(),pages=Math.max(1,Math.ceil(all.length/3));page=(page+pages)%pages;slots=all.slice(page*3,page*3+3);
  while(rack.children.length)rack.remove(rack.children[0]);
  slots.forEach((n,i)=>{const x=-.14+i*.3;let it;
-  if(cat==3){it=stick(rack);paint(it,n==2);it.scale.setScalar(.6);it.position.set(x,.58,-.12)}
+  if(cat==3){if(n==3)it=greenStick(rack);else{it=stick(rack);paint(it,n==2)}it.scale.setScalar(.6);it.position.set(x,.58,-.12)}
   else if(cat==2){ball(.1,furs[n],rack,x,.52,-.12)}
   else{it=(cat==0?hats:specs)[n].clone();it.visible=true;it.scale.setScalar(.8);it.position.set(x,cat==0?.3:.48,cat==0?-.12:-.28);rack.add(it)}})}
 ['HEAD','FACE','BODY','HOLDABLE'].forEach((n,i)=>key(n,i%2?-.7:-.95,i<2?.5:.25,()=>{cat=i;page=0;fill()}));
 key('<-',-.42,.25,()=>{page--;fill()});key('->',.76,.25,()=>{page++;fill()});
 [0,1,2].forEach(i=>key('EQUIP',-.14+i*.3,.25,()=>{const n=slots[i];if(n===undefined)return;
- if(cat==3){if(holding&&gold==(n==2))holding=false;else{holding=true;gold=n==2}}else{look[cat]=look[cat]==n?0:n;dress()}}));
+ if(cat==3){if(n==3){green.on=!green.on;if(green.on)holding=false}else{if(holding&&gold==(n==2))holding=false;else{holding=true;gold=n==2;green.on=false}}write('yetiGreen',green)}else{look[cat]=look[cat]==n?0:n;dress()}}));
 key('ADMIN',-.95,.75,()=>{if(owner)adminOn=!adminOn});
 key('OG',-.7,.75,()=>{if(save.og){save.ogOn=!save.ogOn;keep();ogText()}});
 const pressed=[null,null];let last3='';
-function closet(){const now=cat+' '+owner+' '+save.own.length;if(now!=last3){last3=now;fill()}
+function closet(){const now=cat+' '+owner+' '+green.have+' '+save.own.length;if(now!=last3){last3=now;fill()}
  hands.forEach((h,j)=>{const p=world(h.m.position),q=keys.find(k=>p.distanceTo(k.m.getWorldPosition(new T.Vector3()))<.13)||null;
   if(q&&pressed[j]!=q)q.act();pressed[j]=q})}
 // computer: room code, name and color
@@ -385,4 +387,14 @@ async function signOwner(){if(!ownKey||!myId||signedFor==myId)return;const id=si
  const sig=Array.from(new Uint8Array(await crypto.subtle.sign(ALG,ownKey,ownNote(id))));if(id==myId)ownSig={id,sig}}
 function ownerBadges(){signOwner();myOwner.visible=!!ownKey;myOwner.position.copy(mb.position);myOwner.position.y+=.09;myOwner.position.z+=.28}
 unlockOwner();addEventListener('hashchange',unlockOwner);
+// green stick: anyone who opens the #greenstick link gets it
+const green=read('yetiGreen',{have:false,on:false});
+const greenStick=p=>{const g=stick(p);g.children[0].material.color.set('#2fbf4a');return g};
+hands.forEach(h=>{h.green=greenStick(h.m);h.green.rotation.x=-Math.PI/2;h.green.position.z=-.3;h.green.visible=false});
+const myGreen=greenStick(me);myGreen.visible=false;
+function unlockGreen(){if(secret('greenstick')!='greenstick')return;green.have=green.on=true;write('yetiGreen',green);last3=''}
+function greenUpdate(){if(green.on)holding=false;
+ hands.forEach(h=>h.green.visible=green.on&&!!h.src&&h.src.handedness=='right');
+ const j=hands.findIndex(h=>h.src&&h.src.handedness=='right');myGreen.visible=green.on;myGreen.position.copy(j==0?ml.position:mr.position)}
+unlockGreen();addEventListener('hashchange',unlockGreen);
 </script></body></html>
