@@ -70,15 +70,15 @@ function shop(){hands.forEach((h,j)=>{const p=world(h.m.position),i=buttons.find
  if(hands.some(h=>world(h.m.position).distanceTo(go.position)<.38)&&!votes.has(myId||'me')){links.forEach(k=>k.send({id:myId,go:true}));vote(myId||'me')}}
 const world=p=>p.clone().applyAxisAngle(UP,rig.rotation.y).add(rig.position).add(base.position);
 // long arms, and where each hand is drawn
-const reach=h=>h.c.position.clone().sub(cam.position).multiplyScalar(.45).add(cam.position);
+const reach=h=>h.c.position.clone().sub(cam.position).multiplyScalar(.8).add(cam.position);
 function draw(h){const p=reach(h);if(h.grip)p.copy(h.grip).sub(base.position).sub(rig.position).applyAxisAngle(UP,-rig.rotation.y);h.m.position.copy(p)}
 const flip=p=>{p.z=54-p.z;return p};
-function mirror(){const h=world(cam.position);mh.position.copy(flip(h.clone()));mb.position.copy(mh.position).y-=.14;mb.scale.setScalar(.45);ml.scale.setScalar(.9);mr.scale.setScalar(.9);arms.forEach(a=>a.scale.x=a.scale.z=.35);mh.scale.setScalar(.6);gear.scale.setScalar(.6);
+function mirror(){const h=world(cam.position);mh.position.copy(flip(h.clone()));mb.position.copy(mh.position).y-=.14;mb.scale.setScalar(.45);mh.scale.setScalar(.6);gear.scale.setScalar(.6);
  [ml,mr].forEach((m,i)=>m.position.copy(flip(world(hands[i].m.position))));
  [ml,mr].forEach((m,i)=>{const sh=mh.position.clone();sh.x+=(m.position.x<mh.position.x?-.2:.2);sh.y-=.22;arm(arms[i],sh,m.position)});
  gear.position.copy(mh.position);gear.lookAt(flip(world(cam.position).add(new T.Vector3(0,0,-1).applyQuaternion(cam.quaternion.clone().premultiply(rig.quaternion)))));
  const q=cam.quaternion.clone().premultiply(rig.quaternion);
- eyes.forEach((e,i)=>e.position.copy(flip(new T.Vector3(i?.048:-.048,.018,-.115).applyQuaternion(q).add(h))))}
+ eyes.forEach((e,i)=>e.position.copy(flip(new T.Vector3(i?.08:-.08,.03,-.19).applyQuaternion(q).add(h))))}
 // stand the player in the middle of a room
 function place(z){rig.rotation.y=0;rig.position.set(-cam.position.x,0,z-cam.position.z);vel.set(0,0,0);hands.forEach(h=>h.grip=null)}
 function reset(msg){votes.clear();note=msg||'Welcome!';wait=30;place(30);sign.position.set(0,2.5,27.1)}
@@ -120,9 +120,9 @@ function got(d){if(!d||typeof d.id!='string'||d.id==myId)return;
  if(!Array.isArray(d.v)||d.v.length!=12||!d.v.every(Number.isFinite))return;
  if(!others[d.id]){if(Object.keys(others).length>=7)return;others[d.id]=friend()}
  const o=others[d.id],[h,l,rr,f]=[0,3,6,9].map(i=>new T.Vector3().fromArray(d.v,i));o.seen=performance.now();
- o.p[0].position.copy(h);o.p[1].position.copy(h).y-=.14;o.p[1].scale.setScalar(.6);o.p[0].scale.setScalar(.6);o.p[2].position.copy(l);o.p[3].position.copy(rr);
+ o.p[0].position.copy(h);o.p[1].position.copy(h).y-=.28;o.p[2].position.copy(l);o.p[3].position.copy(rr);
  [l,rr].forEach((x,i)=>{const sh=o.p[1].position.clone();sh.y+=.06;arm(o.a[i],sh,x)});
- o.e.forEach((m,i)=>m.position.set(h.x+f.x*.115-f.z*(i?.048:-.048),h.y+.018,h.z+f.z*.115+f.x*(i?.048:-.048)));
+ o.e.forEach((m,i)=>m.position.set(h.x+f.x*.19-f.z*(i?.08:-.08),h.y+.03,h.z+f.z*.19+f.x*(i?.08:-.08)));
  o.p[0].material.color.set(furs[d.c]||furs[0])}
 function wire(c,host){c.on('open',()=>{links.push(c);say('Connected!')});
  c.on('data',d=>{got(d);if(host)links.forEach(k=>k!=c&&k.send(d))});
@@ -140,7 +140,7 @@ R.setAnimationLoop(now=>{
  const dt=Math.min(.03,Math.max(.001,(now-prev)/1000));prev=now;
  if(R.xr.isPresenting){
   if(wait>0){
-   if(wait>29.5){DROP=cam.position.y-.27;base.position.y=-DROP;place(30)} // 1 ft tall
+   if(wait>29.5){DROP=cam.position.y-.55;base.position.y=-DROP;place(30)} // 2 ft tall
    move(dt);hands.forEach(draw);mirror();shop();if(wait<=0)return R.render(scene,cam);wait-=dt;label(note+' '+votes.size+'/2  Start '+Math.ceil(Math.max(wait,0)));
    if(wait<=0)start()}
   else{move(dt);t+=dt;label('Run!');
