@@ -43,7 +43,7 @@ const hands=[0,1].map(i=>{const c=R.xr.getController(i);rig.add(c);
 const vel=new T.Vector3(),UP=new T.Vector3(0,1,0),head=new T.Vector3();
 let t=0,turned=false,prev=0,shown='';
 const votes=new Set();function vote(id){votes.add(id);if(votes.size>=(links.length?2:1))start()} // 2 players needed
-let adminOn=true,holding=true,owner=false,spawnZ=30,settle=.5,wait=30,note='Welcome!';
+let gold=true,adminOn=true,holding=true,owner=false,spawnZ=30,settle=.5,wait=30,note='Welcome!';
 // lobby room around z=30, with a mirror at z=27
 function box(w,h,c,x,y,z){const m=new T.Mesh(new T.BoxGeometry(w,h,.06),mat(c));m.position.set(x,y,z);scene.add(m);return m}
 const lf=new T.Mesh(new T.PlaneGeometry(6,6),mat('#c9dbe8'));lf.rotation.x=-Math.PI/2;lf.position.z=30;scene.add(lf);
@@ -147,7 +147,7 @@ function got(d){if(!d||typeof d.id!='string'||d.id==myId)return;
  if(d.g&&!o.og)o.og=badge(o.g,'OG','#ff9f1c');
  if(o.og){o.og.visible=d.g==1;o.og.position.copy(o.p[1].position);o.og.position.y-=.11;o.og.position.z+=.28}
  if(d.s&&!o.badge){o.badge=badge(o.g);o.stick=stick(o.g)}
- if(o.badge){o.badge.position.copy(o.p[1].position).z+=.28;o.stick.position.copy(rr);o.stick.visible=d.s==1;o.badge.visible=d.a!==0}}
+ if(o.badge){o.badge.position.copy(o.p[1].position).z+=.28;o.stick.position.copy(rr);o.stick.visible=d.s==1;paint(o.stick,d.gs==1);o.badge.visible=d.a!==0}}
 function wire(c,host){c.on('open',()=>{links.push(c);say('Connected!')});
  c.on('data',d=>{if(!d)return;
   if(host){c.uid=d.u||c.uid;if(banned.has(c.uid)){kick(c);return}if(d.kick)return;if(d.ban){checkBan(d);return}}
@@ -162,7 +162,7 @@ function share(now){for(const id in others)if(now-others[id].seen>3000)drop(id);
  if(!myId||now-sent<50)return;sent=now;
  const f=new T.Vector3(0,0,-1).applyQuaternion(cam.quaternion).applyAxisAngle(UP,rig.rotation.y).setY(0).normalize();
  const v=[world(cam.position),world(hands[0].m.position),world(hands[1].m.position),f].flatMap(q=>q.toArray());
- links.forEach(k=>k.send({id:myId,v,c:look[2],s:owner?(holding?1:2):0,n:myName,u:uid,sc:best,a:adminOn?1:0,g:save.og&&save.ogOn?1:0}))}
+ links.forEach(k=>k.send({id:myId,v,c:look[2],s:owner?(holding?1:2):0,n:myName,u:uid,sc:best,gs:gold?1:0,a:adminOn?1:0,g:save.og&&save.ogOn?1:0}))}
 R.setAnimationLoop(now=>{
  const dt=Math.min(.03,Math.max(.001,(now-prev)/1000));prev=now;
  if(R.xr.isPresenting){
@@ -240,7 +240,8 @@ function badge(p,label='ADMIN',bg='#f4c430'){const c=document.createElement('can
  const m=new T.Mesh(new T.PlaneGeometry(.24,.09),new T.MeshBasicMaterial({map:new T.CanvasTexture(c)}));p.add(m);return m}
 hands.forEach(h=>{h.stick=stick(h.m);h.stick.rotation.x=-Math.PI/2;h.stick.position.z=-.3;h.stick.visible=false});
 const myStick=stick(me),myBadge=badge(me);myStick.visible=myBadge.visible=false;
-function regalia(){myBadge.visible=owner&&adminOn;myStick.visible=owner&&holding;if(!owner)return;
+function paint(g,on){g.children[0].material.color.set(on?'#ffc61a':'#2b1a10')}
+function regalia(){hands.forEach(h=>paint(h.stick,gold));paint(myStick,gold);myBadge.visible=owner&&adminOn;myStick.visible=owner&&holding;if(!owner)return;
  myBadge.position.copy(mb.position).z+=.28;const j=hands.findIndex(h=>h.src&&h.src.handedness=='right');myStick.position.copy(j==0?ml.position:mr.position)}
 async function unlock(){try{let k=secret('yeti-')||localStorage.getItem('yetiOwner');if(!k)return;
  const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k));
@@ -256,17 +257,17 @@ function key(label,x,y,act){const c=document.createElement('canvas');c.width=c.h
  const m=new T.Mesh(new T.PlaneGeometry(.2,.2),new T.MeshBasicMaterial({map:new T.CanvasTexture(c)}));m.position.set(x,y,0);ward.add(m);keys.push({m,act})}
 let cat=0,page=0,slots=[];
 const rack=new T.Group();ward.add(rack);
-const list=()=>cat==3?(owner?[1]:[]):save.own.concat('2:0').filter(k=>k[0]==cat&&(cat==2||k[2]!='0')).map(k=>+k.slice(2)).sort();
+const list=()=>cat==3?(owner?[1,2]:[]):save.own.concat('2:0').filter(k=>k[0]==cat&&(cat==2||k[2]!='0')).map(k=>+k.slice(2)).sort();
 function fill(){const all=list(),pages=Math.max(1,Math.ceil(all.length/3));page=(page+pages)%pages;slots=all.slice(page*3,page*3+3);
  while(rack.children.length)rack.remove(rack.children[0]);
  slots.forEach((n,i)=>{const x=-.14+i*.3;let it;
-  if(cat==3){it=stick(rack);it.scale.setScalar(.6);it.position.set(x,.58,-.12)}
+  if(cat==3){it=stick(rack);paint(it,n==2);it.scale.setScalar(.6);it.position.set(x,.58,-.12)}
   else if(cat==2){ball(.1,furs[n],rack,x,.52,-.12)}
   else{it=(cat==0?hats:specs)[n].clone();it.visible=true;it.scale.setScalar(.8);it.position.set(x,cat==0?.3:.48,cat==0?-.12:-.28);rack.add(it)}})}
 ['HEAD','FACE','BODY','HOLDABLE'].forEach((n,i)=>key(n,i%2?-.7:-.95,i<2?.5:.25,()=>{cat=i;page=0;fill()}));
 key('<-',-.42,.25,()=>{page--;fill()});key('->',.76,.25,()=>{page++;fill()});
 [0,1,2].forEach(i=>key('EQUIP',-.14+i*.3,.25,()=>{const n=slots[i];if(n===undefined)return;
- if(cat==3)holding=!holding;else{look[cat]=look[cat]==n?0:n;dress()}}));
+ if(cat==3){if(holding&&gold==(n==2))holding=false;else{holding=true;gold=n==2}}else{look[cat]=look[cat]==n?0:n;dress()}}));
 key('ADMIN',-.95,.75,()=>{if(owner)adminOn=!adminOn});
 key('OG',-.7,.75,()=>{if(save.og){save.ogOn=!save.ogOn;keep();ogText()}});
 const pressed=[null,null];let last3='';
