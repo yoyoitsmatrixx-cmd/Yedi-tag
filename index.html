@@ -81,7 +81,7 @@ R.setAnimationLoop(now=>{
  const dt=Math.min(.03,Math.max(.001,(now-prev)/1000));prev=now;
  if(R.xr.isPresenting){
   if(wait>0){
-   if(wait>39.5){DROP=cam.position.y-.55;base.position.y=-DROP;place(30)} // 2 ft tall
+   if(wait>39.5){DROP=cam.position.y-.76;base.position.y=-DROP;place(30)} // eye level with the yetis
    move(dt);mirror();wait-=dt;label(note+' Start in '+Math.ceil(Math.max(wait,0)));
    if(wait<=0)start()}
   else{move(dt);t+=dt;const left=Math.ceil(Math.max(180-t,0));
