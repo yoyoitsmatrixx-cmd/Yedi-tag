@@ -226,10 +226,15 @@ $('openShop').onclick=()=>{spawnZ=34;pick(false);$('go').click()};
 const wardrobe=box(1.4,1.1,'#6b4226',-2.8,.55,30);wardrobe.rotation.y=Math.PI/2;wardrobe.scale.z=5;
 const wsign=text(1,.2);wsign.position.set(-2.62,.85,30);wsign.rotation.y=Math.PI/2;wsign.write('WARDROBE');
 // owner-only stick and admin badge
-function stick(p){const m=new T.Mesh(new T.CylinderGeometry(.025,.035,.6,8),mat('#7a4a21'));p.add(m);return m}
+function stick(p){const g=new T.Group(),wood=mat('#2b1a10');
+ const twig=(x1,y1,x2,y2,a,b)=>{const m=new T.Mesh(new T.CylinderGeometry(b,a,1,7),wood);arm(m,new T.Vector3(x1,y1,0),new T.Vector3(x2,y2,0));g.add(m)};
+ twig(0,-.35,.008,.08,.028,.022);twig(.008,.08,0,.34,.022,.013); // main branch
+ twig(0,.13,-.06,.22,.015,.011);twig(-.06,.22,-.065,.33,.011,.006); // upper fork
+ twig(.005,-.02,.08,.04,.014,.01);twig(.08,.04,.13,.05,.01,.005); // side twig
+ p.add(g);return g}
 function badge(p){const c=document.createElement('canvas');c.width=256;c.height=96;const g=c.getContext('2d');g.fillStyle='#f4c430';g.fillRect(0,0,256,96);g.fillStyle='#14344f';g.font='bold 60px system-ui';g.textAlign='center';g.fillText('ADMIN',128,70);
  const m=new T.Mesh(new T.PlaneGeometry(.24,.09),new T.MeshBasicMaterial({map:new T.CanvasTexture(c)}));p.add(m);return m}
-hands.forEach(h=>{h.stick=stick(h.m);h.stick.rotation.x=Math.PI/2;h.stick.position.z=-.3;h.stick.visible=false});
+hands.forEach(h=>{h.stick=stick(h.m);h.stick.rotation.x=-Math.PI/2;h.stick.position.z=-.3;h.stick.visible=false});
 const myStick=stick(me),myBadge=badge(me);myStick.visible=myBadge.visible=false;
 function regalia(){myStick.visible=myBadge.visible=owner;if(!owner)return;
  myBadge.position.copy(mb.position).z+=.28;const j=hands.findIndex(h=>h.src&&h.src.handedness=='right');myStick.position.copy(j==0?ml.position:mr.position)}
