@@ -70,7 +70,7 @@ function shop(){hands.forEach((h,j)=>{const p=world(h.m.position),i=buttons.find
  if(hands.some(h=>world(h.m.position).distanceTo(go.position)<.38)&&!votes.has(myId||'me')){links.forEach(k=>k.send({id:myId,go:true}));vote(myId||'me')}}
 const world=p=>p.clone().applyAxisAngle(UP,rig.rotation.y).add(rig.position).add(base.position);
 // long arms, and where each hand is drawn
-const reach=h=>h.c.position.clone().sub(cam.position).multiplyScalar(.45).add(cam.position);
+const reach=h=>h.c.position.clone().sub(cam.position).multiplyScalar(.35).add(cam.position);
 function draw(h){const p=reach(h);if(h.grip)p.copy(h.grip).sub(base.position).sub(rig.position).applyAxisAngle(UP,-rig.rotation.y);h.m.position.copy(p)}
 const flip=p=>{p.z=54-p.z;return p};
 function mirror(){const h=world(cam.position);mh.position.copy(flip(h.clone()));mb.position.copy(mh.position).y-=.14;mb.scale.setScalar(.45);mh.scale.setScalar(.6);gear.scale.setScalar(.6);
@@ -140,7 +140,7 @@ R.setAnimationLoop(now=>{
  const dt=Math.min(.03,Math.max(.001,(now-prev)/1000));prev=now;
  if(R.xr.isPresenting){
   if(wait>0){
-   if(wait>29.5){DROP=cam.position.y-.27;base.position.y=-DROP;place(30)} // 1 ft tall
+   if(wait>29.5){DROP=cam.position.y-.16;base.position.y=-DROP;place(30)} // tiny
    move(dt);hands.forEach(draw);mirror();shop();if(wait<=0)return R.render(scene,cam);wait-=dt;label(note+' '+votes.size+'/2  Start '+Math.ceil(Math.max(wait,0)));
    if(wait<=0)start()}
   else{move(dt);t+=dt;label('Run!');
