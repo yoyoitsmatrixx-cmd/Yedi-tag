@@ -41,7 +41,7 @@ const mh=ball(.2,'#f6f1e4',me,0,0,0),mb=ball(.26,'#f6f1e4',me,0,0,0),ml=ball(.1,
 const eyes=[-.08,.08].map(x=>ball(.035,'#14344f',me,0,0,0));
 const world=p=>p.clone().applyAxisAngle(UP,rig.rotation.y).add(rig.position).add(base.position);
 const flip=p=>{p.z=54-p.z;return p};
-function mirror(){const h=world(cam.position);mh.position.copy(flip(h.clone()));mb.position.copy(mh.position).y-=.4;
+function mirror(){const h=world(cam.position);mh.position.copy(flip(h.clone()));mb.position.copy(mh.position).y-=.28;mb.scale.setScalar(.7);
  [ml,mr].forEach((m,i)=>m.position.copy(flip(world(hands[i].m.position))));
  const q=cam.quaternion.clone().premultiply(rig.quaternion);
  eyes.forEach((e,i)=>e.position.copy(flip(new T.Vector3(i?.08:-.08,.03,-.19).applyQuaternion(q).add(h))))}
@@ -80,7 +80,7 @@ R.setAnimationLoop(now=>{
  const dt=Math.min(.03,Math.max(.001,(now-prev)/1000));prev=now;
  if(R.xr.isPresenting){
   if(wait>0){
-   if(wait>39.5){DROP=cam.position.y-.84;base.position.y=-DROP;place(30)} // 3 ft tall
+   if(wait>39.5){DROP=cam.position.y-.55;base.position.y=-DROP;place(30)} // 2 ft tall
    move(dt);mirror();wait-=dt;label(note+' Start in '+Math.ceil(Math.max(wait,0)));
    if(wait<=0)start()}
   else{move(dt);t+=dt;const left=Math.ceil(Math.max(180-t,0));
