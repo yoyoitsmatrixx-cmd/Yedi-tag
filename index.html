@@ -308,14 +308,25 @@ function keep(){try{localStorage.setItem('yetiName',myName);localStorage.setItem
 if(!myName){myName='YETI'+Math.floor(1000+Math.random()*9000);keep()}
 function leave(){if(peer)peer.destroy();peer=null;joined=false;myId='';links.length=0;Object.keys(others).forEach(drop)}
 const desk=new T.Group();desk.position.set(2.6,0,31.4);desk.rotation.y=-Math.PI/2;scene.add(desk);
-const screen=text(1.2,.45);screen.position.set(0,.85,-.05);desk.add(screen);
+const screen=text(1.2,.45);screen.position.set(0,.85,-.24);desk.add(screen);
+// the computer itself: monitor, slanted keyboard, tower and mouse
+const pcPart=(w,h,d,c,x,y,z,to=desk)=>{const m=box(w,h,c,x,y,z);m.scale.z=d/.06;to.add(m);return m};
+pcPart(1.3,.55,.07,'#c9c3b0',0,.85,-.285); // monitor
+pcPart(1.23,.48,.01,'#0b1a26',0,.85,-.248);
+pcPart(.12,.2,.05,'#a8a290',0,.52,-.32);pcPart(.5,.04,.16,'#a8a290',0,.43,-.3);
+const kb=new T.Group();kb.position.set(0,.3,.08);kb.rotation.x=-1;desk.add(kb);
+pcPart(1.42,.72,.04,'#8f8a7a',0,0,-.035,kb); // keyboard
+for(const x of[-.62,.62])pcPart(.07,.24,.07,'#6b4a33',x,.12,.08); // table legs
+pcPart(.22,.56,.34,'#c9c3b0',.88,.28,-.18); // tower
+pcPart(.14,.025,.01,'#333333',.88,.47,-.005);pcPart(.035,.035,.01,'#2fff6a',.88,.38,-.005);
+const mouse=ball(.06,'#c9c3b0',desk,-.82,.05,.1);mouse.scale.set(1,.6,1.4);
 const myTag=text(.6,.12);me.add(myTag);
 let mode='NAME',typed='',drawn='';
 function refresh(){const now=[mode,typed,myName,status].join('|');if(now==drawn)return;drawn=now;
  screen.write(mode=='COLOR'?'COLOR: press 0-9':mode+': '+(typed||(mode=='NAME'?myName:status))+(typed?' (ENTER)':''));myTag.write(myName)}
 const buttonsPC=[];
 function button(label,x,y,w){const c=document.createElement('canvas');c.width=Math.round(w*1000);c.height=110;const g=c.getContext('2d');g.fillStyle='#e8e8e4';g.fillRect(0,0,c.width,110);g.fillStyle='#14344f';g.font='bold '+(label.length>1?40:70)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(label,c.width/2,55);
- const m=new T.Mesh(new T.PlaneGeometry(w,.11),new T.MeshBasicMaterial({map:new T.CanvasTexture(c)}));m.position.set(x,y,0);desk.add(m);buttonsPC.push({m,label})}
+ const m=new T.Mesh(new T.PlaneGeometry(w,.11),new T.MeshBasicMaterial({map:new T.CanvasTexture(c)}));m.position.set(x,y-.29,0);kb.add(m);buttonsPC.push({m,label})}
 ['1234567890','QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].forEach((row,i)=>[...row].forEach((k,j)=>button(k,(j-(row.length-1)/2)*.13,.55-i*.13,.11)));
 ['ROOM','NAME','COLOR','DEL','ENTER'].forEach((k,j)=>button(k,(j-2)*.26,.03,.23));
 function press(k){
