@@ -64,7 +64,7 @@ function arm(m,a,b){const d=b.clone().sub(a),l=d.length()||.01;m.position.copy(a
 const gear=new T.Group();me.add(gear);
 function part(geo,c,x,y,z,g){const m=new T.Mesh(geo,mat(c));m.position.set(x,y,z);g.add(m);return m}
 const set=()=>{const g=new T.Group();gear.add(g);return g};
-const hats=[set(),set(),set(),set()],specs=[set(),set(),set()];
+const hats=[set(),set(),set(),set()],specs=[set(),set(),set(),set()];
 part(new T.CylinderGeometry(.13,.13,.22,16),'#222222',0,.28,0,hats[1]);part(new T.CylinderGeometry(.21,.21,.03,16),'#222222',0,.18,0,hats[1]);
 part(new T.SphereGeometry(.17,16,8,0,7,0,1.6),'#d8344a',0,.08,0,hats[2]);part(new T.SphereGeometry(.05,8,8),'#ffffff',0,.27,0,hats[2]);
 part(new T.CylinderGeometry(.15,.12,.12,6,1,true),'#f4c430',0,.23,0,hats[3]).material.side=T.DoubleSide;
@@ -74,6 +74,11 @@ let look=[0,0,0];try{look=JSON.parse(localStorage.getItem('yetiLook'))||look}cat
 function dress(){hats.forEach((g,i)=>g.visible=i==look[0]);specs.forEach((g,i)=>g.visible=i==look[1]);
  [mh,mb,ml,mr,...arms,...hands.map(h=>h.m)].forEach(m=>m.material.color.set(furs[look[2]]));
  try{localStorage.setItem('yetiLook',JSON.stringify(look))}catch(e){}}
+dress();
+// 2027 glasses: each number is built from little gold bars
+{const seg={a:[0,1,1,0],b:[.5,.5,0,1],c:[.5,-.5,0,1],d:[0,-1,1,0],e:[-.5,-.5,0,1],f:[-.5,.5,0,1],g:[0,0,1,0]};
+ ['abged','abcdef','abged','abc'].forEach((on,i)=>{for(const k of on){const [x,y,flat,tall]=seg[k];
+  part(new T.BoxGeometry(flat?.066:.014,tall?.056:.014,.014),'#ffc61a',(i-1.5)*.083+x*.052,.03+y*.05,.215,specs[3])}})}
 dress();
 const buttons=[];
 const touching=[-1,-1];
@@ -164,6 +169,10 @@ function got(d){if(!d||typeof d.id!='string'||d.id==myId)return;
  if(o.own){o.own.position.copy(o.p[1].position);o.own.position.y+=.09;o.own.position.z+=.28}
  if(d.gr==1&&!o.green)o.green=greenStick(o.g);
  if(o.green){o.green.position.copy(rr);o.green.visible=d.gr==1}
+ if(d.ny==1&&!o.ny)o.ny=badge(o.g,'2027','#ffc61a');
+ if(o.ny){o.ny.visible=d.ny==1;nyPlace(o.ny,o.p[1].position)}
+ if(d.sp==3&&!o.specs){o.specs=specs[3].clone();o.g.add(o.specs)}
+ if(o.specs){o.specs.visible=d.sp==3;o.specs.position.copy(h);o.specs.rotation.y=Math.atan2(f.x,f.z)}
  if(d.s&&!o.badge){o.badge=badge(o.g);o.stick=stick(o.g)}
  if(o.badge){o.badge.position.copy(o.p[1].position).z+=.28;o.stick.position.copy(rr);o.stick.visible=d.s==1;paint(o.stick,d.gs==1);o.badge.visible=d.a!==0}}
 function wire(c,host){c.on('open',()=>{links.push(c);say('Connected!')});
@@ -180,13 +189,13 @@ function share(now){for(const id in others)if(now-others[id].seen>3000)drop(id);
  if(!myId||now-sent<50)return;sent=now;
  const f=new T.Vector3(0,0,-1).applyQuaternion(cam.quaternion).applyAxisAngle(UP,rig.rotation.y).setY(0).normalize();
  const v=[world(cam.position),world(hands[0].m.position),world(hands[1].m.position),f].flatMap(q=>q.toArray());
- links.forEach(k=>k.send({id:myId,v,c:look[2],s:owner?(holding?1:2):0,n:myName,u:uid,sc:best,gs:gold?1:0,a:adminOn?1:0,g:save.og&&save.ogOn?1:0,o:ownSig&&ownSig.id==myId?ownSig.sig:0,gr:green.on?1:0}))}
+ links.forEach(k=>k.send({id:myId,v,c:look[2],s:owner?(holding?1:2):0,n:myName,u:uid,sc:best,gs:gold?1:0,a:adminOn?1:0,g:save.og&&save.ogOn?1:0,o:ownSig&&ownSig.id==myId?ownSig.sig:0,gr:green.on?1:0,ny:ny?1:0,sp:look[1]}))}
 R.setAnimationLoop(now=>{
  const dt=Math.min(.03,Math.max(.001,(now-prev)/1000));prev=now;
  if(R.xr.isPresenting){
   if(wait>0){
    if(settle>0){settle-=dt;DROP=cam.position.y-.55;base.position.y=-DROP;place(spawnZ);if(settle<=0)spawnZ=30} // 2 ft tall
-   move(dt);hands.forEach(draw);mirror();regalia();ownerBadges();greenUpdate();shop();mall();ogShop();board();closet();pc();if(wait<=0)return R.render(scene,cam);if(world(cam.position).z<33)wait-=dt;label(note+' '+votes.size+'/2  Start '+Math.ceil(Math.max(wait,0)));
+   move(dt);hands.forEach(draw);mirror();regalia();ownerBadges();greenUpdate();nyUpdate();partyUpdate(dt);shop();mall();ogShop();board();closet();pc();if(wait<=0)return R.render(scene,cam);if(world(cam.position).z<33)wait-=dt;label(note+' '+votes.size+'/2  Start '+Math.ceil(Math.max(wait,0)));
    if(wait<=0)start()}
   else{move(dt);t+=dt;label('Run!');
    head.copy(cam.position).applyAxisAngle(UP,rig.rotation.y).add(rig.position);
@@ -209,6 +218,7 @@ document.getElementById('go').onclick=async e=>{
 const $=id=>document.getElementById(id);
 let save={coins:5000,own:['0:0','1:0','2:0']};
 try{save=JSON.parse(localStorage.getItem('yetiShop'))||save}catch(e){}
+if(!save.own.includes('1:3')){save.own.push('1:3');look[1]=3;try{localStorage.setItem('yetiShop',JSON.stringify(save));localStorage.setItem('yetiLook',JSON.stringify(look))}catch(e){}} // free 2027 glasses, worn the first time
 look=look.map((v,i)=>save.own.includes(i+':'+v)?v:0);dress();
 const catalog=[[0,1,'Top hat',1500],[0,2,'Beanie',800],[0,3,'Crown',3000],[1,1,'Orange glasses',500],[1,2,'Black glasses',500],[2,1,'Gray fur',700],[2,2,'Pink fur',1000],[2,3,'Green fur',1000],[2,4,'Purple fur',1200]];
 function stock(){$('coins').textContent=save.coins+' yeti coins';$('items').textContent='';
@@ -400,4 +410,32 @@ function greenUpdate(){if(green.on)holding=false;
  hands.forEach(h=>h.green.visible=green.on&&!!h.src&&h.src.handedness=='right');
  const j=hands.findIndex(h=>h.src&&h.src.handedness=='right');myGreen.visible=green.on;myGreen.position.copy(j==0?ml.position:mr.position)}
 unlockGreen();addEventListener('hashchange',unlockGreen);
+// 2027 badge: on for everyone, the 2027 button in the wardrobe turns it off and on
+let ny=read('yetiNY',true);
+const myNY=badge(me,'2027','#ffc61a');
+function nyPlace(m,body){m.position.copy(body);m.position.y-=.2;m.position.z+=.22}
+function nyUpdate(){myNY.visible=!!ny;nyPlace(myNY,mb.position)}
+key('2027',-.45,.75,()=>{ny=!ny;write('yetiNY',ny)});
+// New Year's decorations in the lobby. To take them down, delete from here to the END line and partyUpdate() below
+const party=new T.Group();scene.add(party);
+const bright=['#ffc61a','#e5484d','#2f6bff','#2fbf4a','#f2a0c0','#ffffff'];
+const glow=c=>new T.MeshBasicMaterial({color:c,side:T.DoubleSide});
+function deco(geo,c,x,y,z){const m=new T.Mesh(geo,glow(c));m.position.set(x,y,z);party.add(m);return m}
+const banner=text(3.2,.5);banner.position.set(0,2.55,32.9);banner.rotation.y=Math.PI;banner.write('HAPPY NEW YEAR 2027!');party.add(banner);
+// balloon bunches in the four corners
+for(const x of[-2.6,2.6])for(const z of[27.5,32.5])[[0,2.35,0],[.22,2.05,.05],[-.18,1.95,-.08]].forEach(([dx,dy,dz],i)=>{
+ const c=bright[(i+(x>0?2:0)+(z>30?1:0))%5];deco(new T.SphereGeometry(.16,12,10),c,x+dx,dy,z+dz).scale.y=1.25;
+ deco(new T.CylinderGeometry(.004,.004,.8,4),'#ffffff',x+dx,dy-.6,z+dz)});
+// flags strung along the side walls and the back wall
+for(let i=0;i<20;i++){const a=-2.85+i*.3,c=bright[i%5],y=2.8-.06*Math.abs(Math.sin(i*.8));
+ for(const [x,z,turn] of[[-2.94,30+a,Math.PI/2],[2.94,30+a,Math.PI/2],[a,32.94,0]]){const m=deco(new T.CircleGeometry(.14,3),c,x,y,z);m.rotation.set(0,turn,-Math.PI/2,'YXZ')}}
+// sparkly countdown ball hanging in the middle
+deco(new T.CylinderGeometry(.01,.01,.3,6),'#ffffff',0,2.85,30);
+const disco=new T.Mesh(new T.IcosahedronGeometry(.24,1),new T.MeshNormalMaterial({flatShading:true}));disco.position.set(0,2.47,30);party.add(disco);
+// falling confetti
+const bits=[...Array(140)].map((_,i)=>{const m=deco(new T.PlaneGeometry(.035,.02),bright[i%6],Math.random()*5.6-2.8,Math.random()*2.9,27.2+Math.random()*5.6);m.spin=1+Math.random()*3;return m});
+let partyTime=0;
+function partyUpdate(dt){partyTime+=dt;disco.rotation.y+=dt*.8;
+ for(const m of bits){m.position.y-=dt*.25*m.spin/2;m.rotation.x+=dt*m.spin;m.rotation.z+=dt*m.spin*.5;if(m.position.y<.02)m.position.y=2.9}}
+// END of decorations
 </script></body></html>
