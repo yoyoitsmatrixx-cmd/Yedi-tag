@@ -195,7 +195,7 @@ R.setAnimationLoop(now=>{
  if(R.xr.isPresenting){
   if(wait>0){
    if(settle>0){settle-=dt;DROP=cam.position.y-.55;base.position.y=-DROP;place(spawnZ);if(settle<=0)spawnZ=30} // 2 ft tall
-   move(dt);hands.forEach(draw);mirror();regalia();ownerBadges();greenUpdate();nyUpdate();partyUpdate(dt);shop();mall();ogShop();board();closet();pc();if(wait<=0)return R.render(scene,cam);if(world(cam.position).z<33)wait-=dt;label(note+' '+votes.size+'/2  Start '+Math.ceil(Math.max(wait,0)));
+   move(dt);hands.forEach(draw);mirror();regalia();ownerBadges();greenUpdate();nyUpdate();partyUpdate(dt);freeShop();shop();mall();ogShop();board();closet();pc();if(wait<=0)return R.render(scene,cam);if(world(cam.position).z<33)wait-=dt;label(note+' '+votes.size+'/2  Start '+Math.ceil(Math.max(wait,0)));
    if(wait<=0)start()}
   else{move(dt);t+=dt;label('Run!');
    head.copy(cam.position).applyAxisAngle(UP,rig.rotation.y).add(rig.position);
@@ -416,6 +416,18 @@ const myNY=badge(me,'2027','#ffc61a');
 function nyPlace(m,body){m.position.copy(body);m.position.y-=.2;m.position.z+=.22}
 function nyUpdate(){myNY.visible=!!ny;nyPlace(myNY,mb.position)}
 key('2027',-.45,.75,()=>{ny=!ny;write('yetiNY',ny)});
+// free 2027 stands, one on each side of the shop door: touch to put on or take off
+const freeStands=[[-1.6,'Glasses',()=>look[1]==3,()=>{look[1]=look[1]==3?0:3;dress();keep()}],
+ [1.6,'Badge',()=>ny,()=>{ny=!ny;write('yetiNY',ny)}]].map(([x,name,on,act])=>{
+ box(.4,.3,'#a9713f',x,.15,32.7);
+ const item=name=='Badge'?badge(scene,'2027','#ffc61a'):specs[3].clone();
+ if(name=='Badge'){item.position.set(x,.45,32.7);item.rotation.y=Math.PI}
+ else{item.visible=true;item.rotation.y=Math.PI;item.position.set(x,.42,32.92);scene.add(item)}
+ const tag=text(.8,.16);tag.position.set(x,.78,32.9);tag.rotation.y=Math.PI;
+ return{name,on,act,tag,last:'',at:new T.Vector3(x,.45,32.7),held:[false,false]}});
+function freeShop(){for(const q of freeStands){
+ hands.forEach((h,j)=>{const near=world(h.m.position).distanceTo(q.at)<.25;if(near&&!q.held[j])q.act();q.held[j]=near});
+ const str=q.name+': '+(q.on()?'WEARING':'FREE');if(str!=q.last){q.last=str;q.tag.write(str)}}}
 // New Year's decorations in the lobby. To take them down, delete from here to the END line and partyUpdate() below
 const party=new T.Group();scene.add(party);
 const bright=['#ffc61a','#e5484d','#2f6bff','#2fbf4a','#f2a0c0','#ffffff'];
