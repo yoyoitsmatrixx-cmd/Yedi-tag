@@ -337,7 +337,10 @@ function secret(start){return location.hash.slice(1).split('&').find(p=>p.starts
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let uid=read('yetiId','');if(!uid){uid=Math.random().toString(36).slice(2);write('yetiId',uid)}
 let best=read('yetiBestVR',0);
-const muted=new Set(read('yetiMuted',[])),banned=new Set(read('yetiBanned',[]));
+// to unban everyone again later, change yetiBanned2 to yetiBanned3 (in both places)
+const muted=new Set(read('yetiMuted',[])),banned=new Set(read('yetiBanned2',[]));
+// on the owner's headset, also un-hide the people who were banned (runs once)
+if(read('yetiBan','')&&!read('yetiUnhid2',false)){muted.clear();write('yetiMuted',[]);write('yetiUnhid2',true)}
 function kick(c){if(!c.open)return;c.send({kick:true});setTimeout(()=>c.close(),300)}
 function report(id){const o=others[id];if(!o)return;muted.add(o.uid);write('yetiMuted',[...muted]);
  if(banKey){askBan(o.uid);say(o.name+' was banned')}else say(o.name+' reported and hidden for you')}
@@ -350,7 +353,7 @@ async function askBan(target){try{const d={ban:target,sig:Array.from(new Uint8Ar
  isHost()?checkBan(d):links.forEach(c=>c.send(d))}catch(e){}}
 async function checkBan(d){try{const k=await crypto.subtle.importKey('jwk',PUB,EC,false,['verify']);
  if(!await crypto.subtle.verify(ALG,k,new Uint8Array(d.sig),note2(d.ban)))return;
- banned.add(d.ban);write('yetiBanned',[...banned]);links.filter(c=>c.uid==d.ban).forEach(kick)}catch(e){}}
+ banned.add(d.ban);write('yetiBanned2',[...banned]);links.filter(c=>c.uid==d.ban).forEach(kick)}catch(e){}}
 async function unlockBan(){try{const h=secret('ban-').slice(4)||read('yetiBan','');if(!h)return;
  banKey=await crypto.subtle.importKey('jwk',{...PUB,d:h},EC,false,['sign']);
  // make sure it matches before saving it
