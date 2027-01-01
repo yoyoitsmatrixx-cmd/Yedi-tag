@@ -21,7 +21,8 @@
 <div id="menu" class="screen"><button id="single" style="left:6%;top:35%">Single player</button><button id="multi" style="right:6%;top:35%">Multi-player</button><button id="openShop" style="left:50%;top:66%;transform:translateX(-50%)">Shop</button></div>
 <div id="shop" class="screen" hidden><h1>YETI STORE</h1><h2 id="coins"></h2><p>Pretend coins. No real money.</p><div id="items"></div><button id="shopBack">Back</button></div>
 <button id="back">Menu</button>
-<div id="ui"><p>Push the snow with your hands to move. Right stick turns.</p><input id="code" maxlength="20" placeholder="Friend room code" style="font-size:20px;padding:10px"><p id="net">Leave empty to play alone.</p><button id="go">Enter VR</button></div>
+<div id="ui"><p>Push the snow with your hands to move. Right stick turns.</p><input id="code" maxlength="20" placeholder="Friend room code" style="font-size:20px;padding:10px"><p id="net">Leave empty to play alone.</p><button id="go">Enter VR</button> <button id="flat">Play on PC</button><p style="font-size:14px">PC: WASD move, mouse look, Space jump, Shift run, click to touch, Esc for mouse</p></div>
+<div id="aim" hidden style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:24px;pointer-events:none;text-shadow:0 0 3px #000">+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script>
@@ -139,6 +140,9 @@ function move(dt){
  else past.length=0;
  // the hands moved with the body, so remember where they are now
  const moved=rig.position.clone().sub(before);hands.forEach(h=>h.was&&h.was.add(moved));
+ clampRoom();
+}
+function clampRoom(){
  const cz=wait>0?30:0,max=wait>0?2.6:11,head=world(cam.position),dx=head.x,dz=head.z-cz,d=Math.hypot(dx,dz);
  if(wait>0){const wide=Math.abs(dz-3)<.35?.8:max; // doorway
   rig.position.x-=dx-Math.max(-wide,Math.min(wide,dx));rig.position.z-=dz-Math.max(-max,Math.min(8.6,dz))}
@@ -192,12 +196,12 @@ function share(now){for(const id in others)if(now-others[id].seen>3000)drop(id);
  links.forEach(k=>k.send({id:myId,v,c:look[2],s:owner?(holding?1:2):0,n:myName,u:uid,sc:best,gs:gold?1:0,a:adminOn?1:0,g:save.og&&save.ogOn?1:0,o:ownSig&&ownSig.id==myId?ownSig.sig:0,gr:green.on?1:0,ny:ny?1:0,sp:look[1]}))}
 R.setAnimationLoop(now=>{
  const dt=Math.min(.03,Math.max(.001,(now-prev)/1000));prev=now;
- if(R.xr.isPresenting){
+ if(R.xr.isPresenting||flat){
   if(wait>0){
    if(settle>0){settle-=dt;DROP=cam.position.y-.55;base.position.y=-DROP;place(spawnZ);if(settle<=0)spawnZ=30} // 2 ft tall
-   move(dt);hands.forEach(draw);mirror();regalia();ownerBadges();greenUpdate();nyUpdate();partyUpdate(dt);freeShop();shop();mall();ogShop();board();closet();pc();if(wait<=0)return R.render(scene,cam);if(world(cam.position).z<33)wait-=dt;label(note+' '+votes.size+'/2  Start '+Math.ceil(Math.max(wait,0)));
+   step(dt);mirror();regalia();if(flat)pcTouch();ownerBadges();greenUpdate();nyUpdate();partyUpdate(dt);freeShop();shop();mall();ogShop();board();closet();pc();if(wait<=0)return R.render(scene,cam);if(world(cam.position).z<33)wait-=dt;label(note+' '+votes.size+'/'+(links.length?2:1)+'  Start '+Math.ceil(Math.max(wait,0)));
    if(wait<=0)start()}
-  else{move(dt);t+=dt;label('Run!');
+  else{step(dt);t+=dt;label('Run!');
    head.copy(cam.position).applyAxisAngle(UP,rig.rotation.y).add(rig.position);
    for(const b of bots){const dx=head.x-b.position.x,dz=head.z-b.position.z,d=Math.hypot(dx,dz)||1;
     if(t>3){const s=Math.min(1+t*.02,2.3)*dt;b.position.x+=dx/d*s;b.position.z+=dz/d*s;b.rotation.y=Math.atan2(dx,dz)}
@@ -206,12 +210,12 @@ R.setAnimationLoop(now=>{
     if(d<1&&d>0){const v=a.clone().sub(b).multiplyScalar((1-d)/d/2);a.add(v);b.sub(v)}}
   }
  }
- if(R.xr.isPresenting)hands.forEach(draw);if(R.xr.isPresenting)share(now);if(R.xr.isPresenting)scores();me.visible=wait>0;R.render(scene,cam);
+ if(R.xr.isPresenting)hands.forEach(draw);if(flat)pcHands();if(R.xr.isPresenting||flat){share(now);scores()}me.visible=wait>0;R.render(scene,cam);
 });
 document.getElementById('go').onclick=async e=>{
  join(document.getElementById('code').value.toLowerCase().replace(/[^a-z0-9]/g,''));
  try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});
-  s.addEventListener('end',()=>ui.hidden=document.getElementById('back').hidden=false);await R.xr.setSession(s);ui.hidden=true;document.getElementById('back').hidden=true;reset()}
+  s.addEventListener('end',()=>ui.hidden=document.getElementById('back').hidden=false);flat=false;$('aim').hidden=true;await R.xr.setSession(s);ui.hidden=true;document.getElementById('back').hidden=true;reset()}
  catch(err){e.target.textContent='Open this in a VR headset browser'}
 };
 // menu and shop
@@ -231,7 +235,7 @@ function stock(){$('coins').textContent=save.coins+' yeti coins';$('items').text
 function pick(multi){$('menu').hidden=true;$('code').hidden=$('net').hidden=!multi;if(!multi)$('code').value=''}
 $('single').onclick=()=>pick(false);$('multi').onclick=()=>pick(true);
 $('openShop').onclick=()=>{stock();$('menu').hidden=true;$('shop').hidden=false};
-$('shopBack').onclick=$('back').onclick=()=>{$('shop').hidden=true;$('menu').hidden=false};
+$('shopBack').onclick=$('back').onclick=()=>{if(flat)stopPC();$('shop').hidden=true;$('menu').hidden=false};
 // Yeti Mall: a room behind the lobby
 const floor2=new T.Mesh(new T.PlaneGeometry(6,6),mat('#d9b98a'));floor2.rotation.x=-Math.PI/2;floor2.position.z=36;scene.add(floor2);
 box(6,3,'#2f6f73',0,1.5,39);for(const x of[-3,3])box(6,3,'#3a8085',x,1.5,36).rotation.y=Math.PI/2;box(6,6,'#5b4535',0,3,36).rotation.x=Math.PI/2;
@@ -395,6 +399,43 @@ function board(){const all=[{name:myName,score:best,id:null},...Object.keys(othe
 function scores(){if(wait<=0&&t>best+1){best=Math.floor(t);write('yetiBestVR',best)}
  for(const id in others)others[id].g.visible=!muted.has(others[id].uid)}
 unlockBan();addEventListener('hashchange',unlockBan);
+// PC controls: mouse and keyboard
+let flat=false,jump=0,tapTime=0;
+const pressedKeys=new Set(),tapAt=new T.Vector3(),ray=new T.Raycaster();
+cam.rotation.order='YXZ';
+function step(dt){if(!flat){move(dt);hands.forEach(draw);return}
+ const k=c=>pressedKeys.has(c)?1:0,yaw=cam.rotation.y,fwd=k('KeyW')-k('KeyS'),side=k('KeyD')-k('KeyA');
+ const speed=(wait>0?1.6:3.2)*(k('ShiftLeft')||k('ShiftRight')?1.4:1);
+ const d=new T.Vector3(side,0,-fwd).normalize().applyAxisAngle(UP,yaw).multiplyScalar(speed*dt);
+ rig.position.add(d);
+ if(jump&&rig.position.y<=0)vel.y=3.2;jump=0;
+ vel.x=vel.z=0;vel.y-=9.8*dt;rig.position.y+=vel.y*dt;if(rig.position.y<=0){rig.position.y=0;vel.y=0}
+ clampRoom();tapTime-=dt;pcHands()}
+function pcHands(){hands.forEach((h,i)=>{h.m.position.set(i?.4:-.4,-.36,-.6).applyQuaternion(cam.quaternion).add(cam.position);h.m.quaternion.copy(cam.quaternion);
+ if(h.stick)h.stick.visible=owner&&holding&&i==1});
+ if(tapTime>0)hands[1].m.position.copy(tapAt).sub(base.position).sub(rig.position);
+ hands.forEach((h,i)=>h.green.visible=green.on&&i==1)}
+// on PC a hand only touches things when you click, so walking into a stand never buys it
+function pcTouch(){hands.forEach((h,i)=>{if(!(i==1&&tapTime>0))h.m.position.y=-50})}
+function tap(){scene.updateMatrixWorld();cam.updateMatrixWorld();ray.setFromCamera({x:0,y:0},cam);ray.far=2.5;
+ const things=scene.children.filter(o=>o!=party&&o!=me&&o!=base);
+ const hit=ray.intersectObjects(things,true).find(q=>{for(let o=q.object;o;o=o.parent)if(!o.visible)return false;return true});
+ if(hit){tapAt.copy(hit.point);tapTime=.12}}
+function startPC(){join($('code').value.toLowerCase().replace(/[^a-z0-9]/g,''));
+ flat=true;DROP=0;base.position.y=0;cam.position.set(0,.55,0);cam.rotation.set(0,0,0);
+ hands.forEach((h,i)=>h.src={handedness:i?'right':'left'});
+ $('ui').hidden=true;$('back').hidden=true;$('menu').hidden=true;$('aim').hidden=false;reset();lock()}
+function stopPC(){flat=false;pressedKeys.clear();leave();$('ui').hidden=false;$('aim').hidden=true;hands.forEach(h=>h.src=undefined);
+ if(document.pointerLockElement)document.exitPointerLock()}
+function lock(){try{const p=R.domElement.requestPointerLock();if(p)p.catch(()=>{})}catch(e){}}
+$('flat').onclick=startPC;
+R.domElement.addEventListener('mousedown',e=>{if(!flat||e.button!=0)return;if(document.pointerLockElement)tap();else lock()});
+document.addEventListener('pointerlockchange',()=>{if(flat)$('back').hidden=!!document.pointerLockElement;pressedKeys.clear()});
+addEventListener('mousemove',e=>{if(!flat||!document.pointerLockElement)return;
+ cam.rotation.y-=e.movementX*.0025;cam.rotation.x=Math.max(-1.5,Math.min(1.5,cam.rotation.x-e.movementY*.0025))});
+addEventListener('keydown',e=>{if(!flat)return;pressedKeys.add(e.code);if(e.code=='Space'){e.preventDefault();if(!e.repeat)jump=1}});
+addEventListener('keyup',e=>pressedKeys.delete(e.code));
+addEventListener('resize',()=>{if(R.xr.isPresenting)return;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
 // OWNER badge: only the #own- secret link can sign it, and every player checks the signature
 const OWNPUB={kty:'EC',crv:'P-256',x:'BgDWdYfnyUFRAMeAcPxwz2cEf-dfwTCkRtCChrl3apM',y:'6cQ9FJAsZlgF8kd0RQtekseoXd9eCFi_LYvLDi7XeDE'};
 let ownKey=null,ownSig=null,signedFor=null;
